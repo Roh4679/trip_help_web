@@ -175,7 +175,8 @@ const t2 = planToTable(parsePlan(`1일차
 10:00-11:00 [관광] D`), sheets, current, ids)
 const by = Object.fromEntries(t2.sheet.plan.blocks.map((b) => [b.title, b]))
 assert.deepEqual([by.A.start, by.B.start, by.B.duration], [H(10), H(11), 60]) // B는 A 뒤로 밀림
-assert.equal(t2.sheet.plan.endHour, 26) // 새벽 1:30까지 → 표 끝 2:00
+assert.equal(t2.sheet.plan.endHour, 26)
+assert.deepEqual(planToTable(r5, sheets, current, ids).skipped, r5.skipped) // 못 읽은 줄도 넘겨준다 // 새벽 1:30까지 → 표 끝 2:00
 assert.deepEqual([t2.sheet.plan.days, t2.extended, by.D.day], [7, true, 7])
 
 assert.equal(planToTable({ days: [], skipped: [] }, sheets, current, ids), null) // 일정 0개면 표를 만들지 않는다

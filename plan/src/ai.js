@@ -141,7 +141,7 @@ export function parsePlan(text) {
 
 // ---- 읽은 답 → 새 표 (PLANNING_AI.md 8장) ----
 // result = parsePlan 결과, sheets = 지금 표 목록, current = 지금 표의 plan
-// 돌려줌: null(일정 0개) 또는 { sheet, count, stored, extended } — sheet.aiNote = AI 안내 띠를 보일지
+// 돌려줌: null(일정 0개) 또는 { sheet, count, stored, extended, skipped } — sheet.aiNote = AI 안내 띠를 보일지
 export function planToTable(result, sheets, current, makeId = () => crypto.randomUUID()) {
   const items = result.days.flatMap((d) => d.items.map((it) => ({ ...it, day: d.day })))
   if (!items.length) return null
@@ -166,5 +166,5 @@ export function planToTable(result, sheets, current, makeId = () => crypto.rando
   }
   const plan = { ...emptyPlan(current.startDate), days, endHour, blocks }
   const sheet = { id: makeId(), name: `${nextSheetName(sheets)} (AI)`, plan, aiNote: true }
-  return { sheet, count: items.length, stored: blocks.filter((b) => b.day == null).length, extended: days > current.days }
+  return { sheet, count: items.length, stored: blocks.filter((b) => b.day == null).length, extended: days > current.days, skipped: result.skipped }
 }
