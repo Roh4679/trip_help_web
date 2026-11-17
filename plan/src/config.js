@@ -38,7 +38,7 @@ export const AI_PACES = [
 ]
 export const AI_DEFAULT_PACE = 'normal'
 export const AI_URL_MAX = 6000 // ChatGPT 주소(?q=질문)가 이보다 길면 질문 없이 열고 붙여넣기 안내
-export const CHATGPT_URL = 'https://chatgpt.com/'
+export const CHATGPT_URL = 'https://chatgpt.com/?temporary-chat=true' // 항상 임시 채팅으로 (기록에 안 남음). 공식 문서에 없는 주소 값이라 바뀔 수 있다
 // 일정 종류 → 블록 색 이름 (BLOCK_COLORS의 name). 키가 곧 ChatGPT가 쓰는 종류 목록이다
 export const AI_TYPE_COLOR = { 식사: '주황', 카페: '노랑', 관광: '초록', 쇼핑: '분홍', 야경: '보라', 체험: '파랑', 휴식: '하늘', 이동: '연회색' }
 export const AI_READ_LIMIT = { from: 6 * 60, to: 26 * 60 } // 답에서 이 시간 밖에 걸친 일정은 버린다 (그날 0시 기준 분)

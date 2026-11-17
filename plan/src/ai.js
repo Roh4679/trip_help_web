@@ -46,7 +46,7 @@ export function buildPrompt(choice, plan) {
 
 // 질문이 미리 들어간 ChatGPT 주소. 너무 길면 null (질문 없이 열고 Ctrl+V 안내)
 export function buildChatGptUrl(prompt, max = AI_URL_MAX) {
-  const url = `${CHATGPT_URL}?q=${encodeURIComponent(prompt)}`
+  const url = `${CHATGPT_URL}&q=${encodeURIComponent(prompt)}`
   return url.length <= max ? url : null
 }
 

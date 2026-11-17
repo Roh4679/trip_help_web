@@ -35,8 +35,8 @@ assert.ok(any.includes('12월 30일(수) ~ 1월 1일(금)')) // 해가 넘어가
 
 // 주소: 보통 질문은 들어가고, 너무 길면 null
 const url = buildChatGptUrl(q)
-assert.ok(url.startsWith('https://chatgpt.com/?q='))
-assert.equal(decodeURIComponent(url.split('?q=')[1]), q)
+assert.ok(url.startsWith('https://chatgpt.com/?temporary-chat=true&q=')) // 항상 임시 채팅
+assert.equal(new URL(url).searchParams.get('q'), q)
 assert.equal(buildChatGptUrl(q, 100), null)
 
 // ---- 답 읽기 (parsePlan) ----
