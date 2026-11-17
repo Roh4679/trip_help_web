@@ -1,7 +1,7 @@
 // AI로 일정 짜기 (PLANNING_AI.md): 질문 만들기, ChatGPT 주소, 도시 확인
 import countries from '../../map/src/data/countries.json' with { type: 'json' }
 import { citiesOf } from '../../map/src/utils/search.js'
-import { AI_PROMPT, AI_TIME_RANGES, AI_ANY_KEYWORD, AI_URL_MAX, CHATGPT_URL, AI_TYPE_COLOR, AI_READ_LIMIT, SLOT_MIN, BLOCK_COLORS, MAX_DAYS, DEFAULT_END_HOUR } from './config.js'
+import { AI_PROMPT, AI_TIME_RANGES, AI_PACES, AI_ANY_KEYWORD, AI_URL_MAX, CHATGPT_URL, AI_TYPE_COLOR, AI_READ_LIMIT, SLOT_MIN, BLOCK_COLORS, MAX_DAYS, DEFAULT_END_HOUR } from './config.js'
 import { placeBlock } from './schedule.js'
 import { emptyPlan, nextSheetName } from './persist.js'
 import { dayLabel } from './time.js'
@@ -26,7 +26,7 @@ export function checkCity(countryKey, city, list = AI_COUNTRIES) {
   return other ? { status: 'other', country: other } : { status: 'unknown' }
 }
 
-// 질문 글. choice = { country, city, wants: [..], time: 'day'|'night'|'any' }, plan = 지금 표 { startDate, days }
+// 질문 글. choice = { country, city, wants: [..], time: 'day'|'night'|'any', pace: 'relaxed'|'normal' }, plan = 지금 표 { startDate, days }
 export function buildPrompt(choice, plan) {
   const range = AI_TIME_RANGES.find((r) => r.id === choice.time) ?? AI_TIME_RANGES.at(-1)
   const date = (i) => dayLabel(plan.startDate, i).date.replace(' (', '(')
@@ -39,6 +39,7 @@ export function buildPrompt(choice, plan) {
     wants: choice.wants.length ? choice.wants.join(', ') : AI_ANY_KEYWORD,
     from: range.from,
     to: range.to,
+    pace: AI_PACES.find((p) => p.id === choice.pace)?.prompt ?? '',
   }
   return AI_PROMPT.replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m))
 }
