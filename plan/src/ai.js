@@ -1,7 +1,9 @@
 // AI로 일정 짜기 (PLANNING_AI.md): 질문 만들기, ChatGPT 주소, 도시 확인
 import countries from '../../map/src/data/countries.json' with { type: 'json' }
 import { citiesOf } from '../../map/src/utils/search.js'
-import { AI_PROMPT, AI_TIME_RANGES, AI_ANY_KEYWORD, AI_URL_MAX, CHATGPT_URL, AI_TYPE_COLOR, AI_READ_LIMIT, SLOT_MIN } from './config.js'
+import { AI_PROMPT, AI_TIME_RANGES, AI_ANY_KEYWORD, AI_URL_MAX, CHATGPT_URL, AI_TYPE_COLOR, AI_READ_LIMIT, SLOT_MIN, BLOCK_COLORS, MAX_DAYS, DEFAULT_END_HOUR } from './config.js'
+import { placeBlock } from './schedule.js'
+import { emptyPlan, nextSheetName } from './persist.js'
 import { dayLabel } from './time.js'
 
 // 고를 수 있는 나라: 상세 데이터가 있는 나라 (여행 금지 나라는 뺀다). key는 지도 id, 작은 곳은 iso2
@@ -135,4 +137,34 @@ export function parsePlan(text) {
     days.get(it.day).push({ start, end, type: it.type, title: it.title })
   })
   return { days: [...days].sort((a, b) => a[0] - b[0]).map(([day, items]) => ({ day, items })), skipped }
+}
+
+// ---- 읽은 답 → 새 표 (PLANNING_AI.md 8장) ----
+// result = parsePlan 결과, sheets = 지금 표 목록, current = 지금 표의 plan
+// 돌려줌: null(일정 0개) 또는 { sheet, count, stored, extended } — sheet.aiNote = AI 안내 띠를 보일지
+export function planToTable(result, sheets, current, makeId = () => crypto.randomUUID()) {
+  const items = result.days.flatMap((d) => d.items.map((it) => ({ ...it, day: d.day })))
+  if (!items.length) return null
+  items.sort((a, b) => a.day - b.day || a.start - b.start)
+  const lastDay = Math.max(...items.map((it) => it.day))
+  const days = Math.min(MAX_DAYS, Math.max(current.days, lastDay)) // 답의 일차가 더 많으면 늘린다
+
+  let blocks = []
+  let endHour = DEFAULT_END_HOUR
+  const dayEnd = new Map() // 날마다 마지막으로 놓은 블록이 끝나는 시각
+  for (const it of items) {
+    const id = makeId()
+    const color = Math.max(0, BLOCK_COLORS.findIndex((c) => c.name === AI_TYPE_COLOR[it.type]))
+    blocks.push({ id, title: it.title, color, day: null, start: null, duration: it.end - it.start })
+    if (it.day > days) continue // 표에 없는 날(최대 일수 넘음)은 보관함에
+    // 시간 순으로 놓으며, 앞 일정과 겹치면 앞 일정이 끝난 뒤로 민다. 표 끝(다음 날 오전 6:00)을 넘으면 기존 밀어내기처럼 보관함으로
+    const r = placeBlock(blocks, id, it.day, Math.max(it.start, dayEnd.get(it.day) ?? 0), endHour)
+    blocks = r.blocks
+    endHour = r.endHour
+    const placed = blocks.find((x) => x.id === id)
+    if (placed.day != null) dayEnd.set(it.day, placed.start + placed.duration)
+  }
+  const plan = { ...emptyPlan(current.startDate), days, endHour, blocks }
+  const sheet = { id: makeId(), name: `${nextSheetName(sheets)} (AI)`, plan, aiNote: true }
+  return { sheet, count: items.length, stored: blocks.filter((b) => b.day == null).length, extended: days > current.days }
 }

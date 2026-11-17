@@ -1,6 +1,8 @@
 // 실행: node plan/src/ai.test.js — 질문 만들기, ChatGPT 주소, 도시 확인, 답 읽기
 import assert from 'node:assert/strict'
-import { buildPrompt, buildChatGptUrl, checkCity, AI_COUNTRIES, parsePlan } from './ai.js'
+import { buildPrompt, buildChatGptUrl, checkCity, AI_COUNTRIES, parsePlan, planToTable } from './ai.js'
+import { BLOCK_COLORS } from './config.js'
+import { parseBook } from './persist.js'
 
 const jp = AI_COUNTRIES.find((c) => c.name === '일본')
 const fr = AI_COUNTRIES.find((c) => c.name === '프랑스')
@@ -143,4 +145,38 @@ assert.deepEqual(r6.skipped, [])
 assert.deepEqual([...new Set(r6.days.flatMap((d) => d.items.map((it) => it.type)))].sort(), ['관광', '식사', '쇼핑', '야경', '이동', '체험', '카페', '휴식'].sort())
 
 assert.deepEqual(parsePlan('죄송하지만 일정을 만들 수 없어요.'), { days: [], skipped: [] })
+
+// ---- 새 표 채우기 (planToTable) ----
+let n = 0
+const ids = () => `id${++n}`
+const colorOf = (name) => BLOCK_COLORS.findIndex((c) => c.name === name)
+const current = { startDate: '2026-11-13', days: 5, endHour: 25, memo: '메모', blocks: [], packing: [] }
+const sheets = [{ name: '표 1' }, { name: '표 2' }]
+
+// 요코하마 3일: 새 표 "표 3 (AI)", 날짜는 지금 표와 같게, 종류별 색, 이동은 연회색
+const t1 = planToTable(r6, sheets, current, ids)
+assert.equal(t1.sheet.name, '표 3 (AI)')
+assert.equal(t1.sheet.aiNote, true)
+assert.equal(t1.count, 17)
+assert.equal(t1.stored, 0)
+assert.equal(t1.extended, false)
+assert.deepEqual([t1.sheet.plan.startDate, t1.sheet.plan.days, t1.sheet.plan.memo], ['2026-11-13', 5, ''])
+const first = t1.sheet.plan.blocks[0]
+assert.deepEqual([first.title, first.day, first.start, first.duration, first.color], ['차이나타운 - 점심', 1, H(13), 60, colorOf('주황')])
+assert.equal(t1.sheet.plan.blocks.find((b) => b.title.includes('→')).color, colorOf('연회색'))
+assert.ok(parseBook(JSON.stringify({ sheets: [t1.sheet], activeId: t1.sheet.id })).sheets[0].plan.blocks.length === 17) // 저장 검사도 통과
+
+// 겹치면 기존 밀어내기로 아래로, 자정 넘김이면 표 끝을 늘리고, 일차가 더 많으면 며칠을 늘린다
+const t2 = planToTable(parsePlan(`1일차
+10:00-11:00 [관광] A
+10:30-11:30 [식사] B
+23:00-01:30 [야경] C
+7일차
+10:00-11:00 [관광] D`), sheets, current, ids)
+const by = Object.fromEntries(t2.sheet.plan.blocks.map((b) => [b.title, b]))
+assert.deepEqual([by.A.start, by.B.start, by.B.duration], [H(10), H(11), 60]) // B는 A 뒤로 밀림
+assert.equal(t2.sheet.plan.endHour, 26) // 새벽 1:30까지 → 표 끝 2:00
+assert.deepEqual([t2.sheet.plan.days, t2.extended, by.D.day], [7, true, 7])
+
+assert.equal(planToTable({ days: [], skipped: [] }, sheets, current, ids), null) // 일정 0개면 표를 만들지 않는다
 console.log('ok')

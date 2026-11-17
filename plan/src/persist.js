@@ -41,7 +41,7 @@ const parse = (raw) => {
 
 // 다음 표 이름: 표 1, 표 2 … (지운 번호는 다시 쓰지 않고 가장 큰 번호 + 1)
 export function nextSheetName(sheets) {
-  const nums = sheets.map((s) => Number(/^표 (\d+)$/.exec(s.name)?.[1] ?? 0))
+  const nums = sheets.map((s) => Number(/^표 (\d+)(?: \(AI\))?$/.exec(s.name)?.[1] ?? 0)) // "표 3 (AI)"도 3번으로 센다
   return `표 ${Math.max(0, ...nums) + 1}`
 }
 
