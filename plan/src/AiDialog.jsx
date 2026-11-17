@@ -48,7 +48,8 @@ export default function AiDialog({ isOpen, plan, onAsk, onClose }) {
   return (
     <Dialog isOpen={isOpen} onOpenChange={(open) => !open && onClose()} width={480}>
       <DialogHeader title="AI로 일정 짜기" onOpenChange={(open) => !open && onClose()} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: 20 }}>
+      {/* 가운데만 스크롤: 창 최대 높이(화면 75%)를 넘어도 아래 버튼 줄이 잘리지 않게 (제목·버튼 줄 높이만큼 뺀다) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '4px 20px 20px', maxHeight: 'calc(75dvh - 140px)', overflowY: 'auto' }}>
         <Text type="supporting">
           날짜: {range} <span style={{ color: COLOR.textMuted }}>(지금 표에서 가져와요)</span>
         </Text>
@@ -115,11 +116,11 @@ export default function AiDialog({ isOpen, plan, onAsk, onClose }) {
             ))}
           </SegmentedControl>
         </fieldset>
+      </div>
 
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <Button label="취소" variant="secondary" onClick={onClose} />
-          <Button label="ChatGPT에 물어보기" variant="primary" isDisabled={!canAsk} onClick={ask} />
-        </div>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '12px 20px', borderTop: `1px solid ${COLOR.border}` }}>
+        <Button label="취소" variant="secondary" onClick={onClose} />
+        <Button label="ChatGPT에 물어보기" variant="primary" isDisabled={!canAsk} onClick={ask} />
       </div>
     </Dialog>
   )
