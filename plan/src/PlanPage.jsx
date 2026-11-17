@@ -7,6 +7,9 @@ import { todayISO } from './time.js'
 import { loadBook, saveBook, newSheet } from './persist.js'
 import PlanSheet from './PlanSheet.jsx'
 import AiDialog from './AiDialog.jsx'
+import AiPasteBar from './AiPasteBar.jsx'
+import { buildChatGptUrl, parsePlan, planToTable } from './ai.js'
+import { CHATGPT_URL } from './config.js'
 import { useToast } from '@astryxdesign/core/Toast'
 import './plan.css'
 import { COLOR, cardStyle } from '../../shared/tokens.js'
@@ -33,17 +36,33 @@ export default function PlanPage() {
       return { sheets: [...b.sheets, sheet], activeId: sheet.id }
     })
 
-  // [AI로 일정 짜기] (PLANNING_AI.md): 선택 창 → 질문
+  // [AI로 일정 짜기] (PLANNING_AI.md): 선택 창 → 질문 복사 + ChatGPT 창 → [ChatGPT 답 붙여넣기] → 새 표
   const toast = useToast()
   const [isAiOpen, setAiOpen] = useState(false)
-  const askAi = async (prompt) => {
+  const [aiBar, setAiBar] = useState(null) // null이면 붙여넣기 줄 숨김, { blocked, long }이면 보임
+  const askAi = (prompt) => {
     setAiOpen(false)
-    try {
-      await navigator.clipboard.writeText(prompt)
-      toast({ body: '질문을 복사했어요', uniqueID: 'ai-ask' })
-    } catch {
-      toast({ body: '질문을 복사하지 못했어요', uniqueID: 'ai-ask' })
+    // 누른 순간 복사와 창 열기를 같이 시작한다 (복사를 기다린 뒤 열면 팝업 차단에 걸릴 수 있다)
+    navigator.clipboard?.writeText(prompt).catch(() => {})
+    const url = buildChatGptUrl(prompt)
+    const narrow = window.innerWidth < 768 // 휴대폰: 새 탭
+    const w = Math.round(window.screen.availWidth / 2)
+    const h = Math.round(window.screen.availHeight / 2)
+    const left = (window.screen.availLeft ?? 0) + window.screen.availWidth - w // 화면 오른쪽 위, 1/4 크기
+    const top = window.screen.availTop ?? 0
+    const win = window.open(url ?? CHATGPT_URL, narrow ? '_blank' : 'chatgpt', narrow ? undefined : `popup,width=${w},height=${h},left=${left},top=${top}`)
+    setAiBar({ blocked: !win, long: !url })
+  }
+  const pasteAi = (text) => {
+    const made = planToTable(parsePlan(text), book.sheets, active.plan)
+    if (!made) {
+      toast({ body: '일정을 찾지 못했어요. ChatGPT 답의 [복사] 버튼으로 복사했는지 확인해 주세요', uniqueID: 'ai-paste' })
+      return
     }
+    setBook((b) => ({ sheets: [...b.sheets, made.sheet], activeId: made.sheet.id }))
+    setAiBar(null)
+    const more = [made.extended && `며칠을 ${made.sheet.plan.days}일로 늘렸어요`, made.stored && `${made.stored}개는 보관함에 넣었어요`].filter(Boolean)
+    toast({ body: [`일정 ${made.count}개를 채웠어요`, ...more].join(' · '), uniqueID: 'ai-paste' })
   }
 
   // [이 표 지우기]: 확인 창 뒤 지금 표를 지우고 옆 표로 (표가 하나뿐이면 지울 수 없다)
@@ -80,6 +99,8 @@ export default function PlanPage() {
           자동으로 이 브라우저에 저장돼요. 다른 브라우저·기기에서는 안 보이고, 브라우저 데이터(캐시·쿠키)를 지우면 사라져요.
         </p>
       </div>
+
+      {aiBar && <AiPasteBar state={aiBar} onPaste={pasteAi} onClose={() => setAiBar(null)} />}
 
       {/* 표를 바꾸면 key가 바뀌어 그 표의 내용으로 새로 그린다 */}
       <PlanSheet key={active.id} initial={active.plan} name={active.name} onChange={updateActive} />
