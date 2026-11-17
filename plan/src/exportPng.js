@@ -142,17 +142,10 @@ export function drawPlan(plan, font) {
     ctx.stroke()
     ctx.fillStyle = c.border
     ctx.fillRect(x, y + 2, 4, h - 4)
-    const time = `${timeLabel(b.start)}~${timeLabel(b.start + b.duration)}`
+    // 이름만 (시간은 놓인 자리가 보여 준다, 화면과 같게)
     ctx.fillStyle = COLOR.text
     ctx.font = `bold 13px ${font}`
-    if (h < 40) {
-      ctx.fillText(fit(ctx, `${b.title}  ${time}`, w - 14), x + 9, y + h / 2)
-    } else {
-      ctx.fillText(fit(ctx, b.title, w - 14), x + 9, y + 12)
-      ctx.font = `11px ${font}`
-      ctx.fillStyle = COLOR.textSub
-      ctx.fillText(time, x + 9, y + 28)
-    }
+    ctx.fillText(fit(ctx, b.title, w - 14), x + 9, h < 40 ? y + h / 2 : y + 12)
   }
 
   // 메모 (준비물이 없으면 아래 끝까지)
