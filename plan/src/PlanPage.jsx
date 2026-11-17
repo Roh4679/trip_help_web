@@ -10,7 +10,7 @@ import './plan.css'
 import { COLOR, cardStyle } from '../../shared/tokens.js'
 import AppBrand, { ToolbarDivider } from '../../shared/AppBrand.jsx'
 
-// 일정표 짜기 (plan) — 지도와 따로 쓰는 전체 화면. 기획은 PLANNER_plan.md
+// 일정표 짜기 (plan) — 지도와 따로 쓰는 전체 화면. 기획은 PLANNING_plan.md
 // map 코드를 가져다 쓸 수는 있지만, map이 plan을 가져다 쓰지는 않는다 (plan을 떼어 내도 map은 그대로 동작)
 // 엑셀 시트처럼 표를 여러 개 두고 탭으로 오간다. [+ 새 일정표]는 지우지 않고 '표 N'을 새로 만든다
 export default function PlanPage() {

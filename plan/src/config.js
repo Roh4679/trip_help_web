@@ -1,4 +1,4 @@
-// 일정표 기준값 (PLANNER_plan.md 3장). 바꿀 값은 여기서만
+// 일정표 기준값 (PLANNING_plan.md 3장). 바꿀 값은 여기서만
 export const SLOT_MIN = 30 // 칸 하나 = 30분 (스냅·길이 조절 단위)
 export const DAY_START_MIN = 6 * 60 // 표 시작: 오전 6:00 (그날 0시 기준 분)
 export const DEFAULT_END_HOUR = 25 // 표 끝 기본값: 새벽 1:00 (= 25시)

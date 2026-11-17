@@ -1,6 +1,6 @@
 # AI로 일정 짜기 — 기획서
 
-> 일정표 짜기(PLANNER_plan.md)에 추가하는 기능. 
+> 일정표 짜기(PLANNING_plan.md)에 추가하는 기능. 
 > 서버·API 없이, 사용자가 자기 **ChatGPT**를 쓰는 방식이다. ChatGPT 외 다른 AI, Gemini API 바로 짜기는 하지 않는다.
 
 ---

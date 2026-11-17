@@ -1,4 +1,4 @@
-// 일정표를 PNG로 저장 (PLANNER_plan.md 3.9). 화면 캡처가 아니라 데이터로 직접 그려서
+// 일정표를 PNG로 저장 (PLANNING_plan.md 3.9). 화면 캡처가 아니라 데이터로 직접 그려서
 // 화면에 다 안 보이는 긴 표·많은 날도 한 장에 전부 들어간다. 메모도 오른쪽에 같이 그린다
 import { BLOCK_COLORS, DAY_START_MIN, SLOT_MIN } from './config.js'
 import { slots, dayLabel, timeLabel } from './time.js'

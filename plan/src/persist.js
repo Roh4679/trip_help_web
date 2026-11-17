@@ -1,4 +1,4 @@
-// 일정표 자동 저장 (PLANNER_plan.md 3.8, 4장). 브라우저 localStorage에 표 여러 개(엑셀 시트처럼)를 한 묶음으로 저장한다
+// 일정표 자동 저장 (PLANNING_plan.md 3.8, 4장). 브라우저 localStorage에 표 여러 개(엑셀 시트처럼)를 한 묶음으로 저장한다
 // 표 하나: { startDate, days, endHour, memo, blocks, packing } — packing은 준비물 [{ id, text, packed }] / 묶음: { sheets: [{ id, name, plan }], activeId }
 import { DEFAULT_DAYS, DEFAULT_END_HOUR, MAX_DAYS, MAX_END_HOUR, BLOCK_COLORS, SLOT_MIN } from './config.js'
 import { clampText } from './packing.js'
