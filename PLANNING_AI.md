@@ -1,6 +1,6 @@
 # AI로 일정 짜기 — 기획서
 
-> 일정표 짜기(PLANNING_plan.md)에 추가하는 기능. 
+> 일정표 짜기(PLANNING_plan.md)에 추가하는 기능. `feature/ai-plan`에서 만들어 2026-11-17에 main에 합쳤다(merge 커밋 0de9a74). 코드: `plan/src/ai.js`(계산 + 시험 `ai.test.js`), `AiDialog.jsx`(선택 창), `AiPasteBar.jsx`(붙여넣기 줄), `PlanPage.jsx`(연결).
 > 서버·API 없이, 사용자가 자기 **ChatGPT**를 쓰는 방식이다. ChatGPT 외 다른 AI, Gemini API 바로 짜기는 하지 않는다.
 
 ---
