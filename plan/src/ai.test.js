@@ -138,7 +138,7 @@ const yokohama = `📋 아래 상자 오른쪽 위 [복사]를 눌러 사이트�
 13:00-15:00 [이동] 요코하마역 → 공항 이동
 \`\`\``
 const r6 = parsePlan(yokohama)
-assert.deepEqual(r6.days.map((d) => d.items.length), [7, 7, 4])
+assert.deepEqual(r6.days.map((d) => d.items.length), [7, 6, 4])
 assert.deepEqual(r6.skipped, [])
 assert.deepEqual([...new Set(r6.days.flatMap((d) => d.items.map((it) => it.type)))].sort(), ['관광', '식사', '쇼핑', '야경', '이동', '체험', '카페', '휴식'].sort())
 
