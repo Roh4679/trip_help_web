@@ -6,6 +6,8 @@ import { AlertDialog } from '@astryxdesign/core/AlertDialog'
 import { todayISO } from './time.js'
 import { loadBook, saveBook, newSheet } from './persist.js'
 import PlanSheet from './PlanSheet.jsx'
+import AiDialog from './AiDialog.jsx'
+import { useToast } from '@astryxdesign/core/Toast'
 import './plan.css'
 import { COLOR, cardStyle } from '../../shared/tokens.js'
 import AppBrand, { ToolbarDivider } from '../../shared/AppBrand.jsx'
@@ -30,6 +32,19 @@ export default function PlanPage() {
       const sheet = newSheet(b.sheets, todayISO())
       return { sheets: [...b.sheets, sheet], activeId: sheet.id }
     })
+
+  // [AI로 일정 짜기] (PLANNING_AI.md): 선택 창 → 질문
+  const toast = useToast()
+  const [isAiOpen, setAiOpen] = useState(false)
+  const askAi = async (prompt) => {
+    setAiOpen(false)
+    try {
+      await navigator.clipboard.writeText(prompt)
+      toast({ body: '질문을 복사했어요', uniqueID: 'ai-ask' })
+    } catch {
+      toast({ body: '질문을 복사하지 못했어요', uniqueID: 'ai-ask' })
+    }
+  }
 
   // [이 표 지우기]: 확인 창 뒤 지금 표를 지우고 옆 표로 (표가 하나뿐이면 지울 수 없다)
   const [isDeleteOpen, setDeleteOpen] = useState(false)
@@ -59,6 +74,7 @@ export default function PlanPage() {
           {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.name} />)}
         </TabList>
         <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
+        <Button label="AI로 일정 짜기" variant="secondary" size="sm" onClick={() => setAiOpen(true)} />
         <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
         <p style={{ margin: 0, flexBasis: '100%', fontSize: 12, color: COLOR.textSub }}>
           자동으로 이 브라우저에 저장돼요. 다른 브라우저·기기에서는 안 보이고, 브라우저 데이터(캐시·쿠키)를 지우면 사라져요.
@@ -67,6 +83,8 @@ export default function PlanPage() {
 
       {/* 표를 바꾸면 key가 바뀌어 그 표의 내용으로 새로 그린다 */}
       <PlanSheet key={active.id} initial={active.plan} name={active.name} onChange={updateActive} />
+
+      <AiDialog isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
 
       <AlertDialog
         isOpen={isDeleteOpen}
