@@ -139,45 +139,44 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
   return (
     <div style={{ cursor: drag ? 'grabbing' : resize ? 'ns-resize' : undefined }}>
 
-      {/* 여행 날짜(며칠~며칠)와 나라. 날짜를 바꾸면 표가 바로 다시 그려진다 */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12, padding: '12px 16px 0' }}>
-        {/* 날짜 칸만 한국어로: "2026년 11월 13일" (기본은 영어 "November 13, 2026") */}
-        <InternationalizationProvider locale="ko-KR" messages={{ 'ko-KR': koKR }}>
-          <DateRangeInput
-            label={`여행 날짜 (${days}일)`}
-            value={{ start: startDate, end: lastDayISO(startDate, days) }}
-            onChange={changeRange}
-            maxRangeSpan={MAX_DAYS}
-            width={260}
-          />
-        </InternationalizationProvider>
-        <CountryPicker value={country} onChange={(c) => setCountry(c?.key ?? null)} width={140} />
+      {/* 여행 날짜(며칠~며칠)와 나라, 오른쪽 끝에 PNG 저장·공유 아이콘. 날짜를 바꾸면 표가 바로 다시 그려진다
+          아래 칸 배치(plan-body)와 같은 열을 써서, 아이콘이 표의 오른쪽 끝 바로 위에 온다 */}
+      <div className="plan-top">
+        <div className="plan-top-row">
+          {/* 날짜 칸만 한국어로: "2026년 11월 13일" (기본은 영어 "November 13, 2026") */}
+          <InternationalizationProvider locale="ko-KR" messages={{ 'ko-KR': koKR }}>
+            <DateRangeInput
+              label={`여행 날짜 (${days}일)`}
+              value={{ start: startDate, end: lastDayISO(startDate, days) }}
+              onChange={changeRange}
+              maxRangeSpan={MAX_DAYS}
+              width={260}
+            />
+          </InternationalizationProvider>
+          <CountryPicker value={country} onChange={(c) => setCountry(c?.key ?? null)} width={140} />
+          <span style={{ flex: 1 }} />
+          <IconButton label="PNG로 저장" tooltip="PNG로 저장" icon={<Download size={16} />} variant="ghost" size="sm" onClick={() => downloadPlanPng({ startDate, days, endHour, memo, blocks, packing }, name)} />
+          <IconButton label={isShared ? '공유 링크 복사' : '공유 링크 만들기'} tooltip={isShared ? '공유 링크 복사' : '공유 링크 만들기'} icon={<Share2 size={16} />} variant="ghost" size="sm" onClick={onShare} />
+        </div>
       </div>
 
       <div className="plan-body">
         {/* 왼쪽: [AI로 일정 짜기], 그 아래 블록 보관함 */}
-        <div className="plan-left" style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
           <Button label="AI로 일정 짜기" variant="secondary" width="100%" onClick={onAi} />
           <Storage blocks={blocks} onNew={() => openEditor(null)} onEdit={openEditor} onDragStart={startDrag} isDropTarget={drag?.target?.kind === 'storage'} />
         </div>
-        {/* 표 오른쪽 위: PNG 저장(다운로드), 공유 링크 아이콘 */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-          <div className="plan-actions" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4 }}>
-            <IconButton label="PNG로 저장" tooltip="PNG로 저장" icon={<Download size={16} />} variant="ghost" size="sm" onClick={() => downloadPlanPng({ startDate, days, endHour, memo, blocks, packing }, name)} />
-            <IconButton label={isShared ? '공유 링크 복사' : '공유 링크 만들기'} tooltip={isShared ? '공유 링크 복사' : '공유 링크 만들기'} icon={<Share2 size={16} />} variant="ghost" size="sm" onClick={onShare} />
-          </div>
-          <Timetable
-            startDate={startDate}
-            days={days}
-            endHour={shown.endHour}
-            blocks={shown.blocks}
-            look={look}
-            onDragStart={startDrag}
-            onResizeStart={startResize}
-            onEdit={openEditor}
-            onAddHour={() => setSched((s) => ({ ...s, endHour: Math.min(MAX_END_HOUR, s.endHour + 1) }))}
-          />
-        </div>
+        <Timetable
+          startDate={startDate}
+          days={days}
+          endHour={shown.endHour}
+          blocks={shown.blocks}
+          look={look}
+          onDragStart={startDrag}
+          onResizeStart={startResize}
+          onEdit={openEditor}
+          onAddHour={() => setSched((s) => ({ ...s, endHour: Math.min(MAX_END_HOUR, s.endHour + 1) }))}
+        />
         {/* 오른쪽: 메모, 그 아래 준비물 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           <aside className="plan-box">
