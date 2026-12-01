@@ -1,6 +1,6 @@
 // 실행: node plan/src/time.test.js
 import assert from 'node:assert/strict'
-import { timeLabel, slots, dayLabel, todayISO, durationLabel } from './time.js'
+import { timeLabel, slots, dayLabel, todayISO, durationLabel, lastDayISO, daysBetween } from './time.js'
 
 assert.equal(timeLabel(360), '6:00')
 assert.equal(timeLabel(630), '10:30')
@@ -22,4 +22,11 @@ assert.equal(todayISO(new Date(2026, 10, 12)), '2026-11-12')
 assert.equal(durationLabel(60), '1시간')
 assert.equal(durationLabel(30), '30분')
 assert.equal(durationLabel(90), '1시간 30분')
+// 날짜 범위 ↔ 출발일 + 며칠
+assert.equal(lastDayISO('2026-11-13', 5), '2026-11-17')
+assert.equal(lastDayISO('2026-12-30', 3), '2027-01-01') // 해 넘김
+assert.equal(lastDayISO('2026-03-08', 1), '2026-03-08')
+assert.equal(daysBetween('2026-11-13', '2026-11-17'), 5)
+assert.equal(daysBetween('2026-02-27', '2026-03-02'), 4) // 2월 끝
+assert.equal(daysBetween('2026-11-13', '2026-11-13'), 1)
 console.log('ok')

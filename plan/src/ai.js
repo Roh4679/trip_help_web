@@ -165,7 +165,7 @@ export function planToTable(result, sheets, current, makeId = () => crypto.rando
     const placed = blocks.find((x) => x.id === id)
     if (placed.day != null) dayEnd.set(it.day, placed.start + placed.duration)
   }
-  const plan = { ...emptyPlan(current.startDate), days, endHour, blocks }
+  const plan = { ...emptyPlan(current.startDate), days, endHour, blocks, country: current.country ?? null }
   const sheet = { id: makeId(), name: `${nextSheetName(sheets)} (AI)`, plan, aiNote: true }
   return { sheet, count: items.length, stored: blocks.filter((b) => b.day == null).length, extended: days > current.days, skipped: result.skipped }
 }

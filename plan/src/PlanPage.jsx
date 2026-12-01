@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
 import { TabList, Tab } from '@astryxdesign/core/TabList'
 import { AlertDialog } from '@astryxdesign/core/AlertDialog'
 import { todayISO } from './time.js'
-import { loadBook, saveBook, newSheet } from './persist.js'
+import { loadBook, saveBook, newSheet, openWithCountry } from './persist.js'
 import PlanSheet from './PlanSheet.jsx'
 import AiDialog from './AiDialog.jsx'
+import PackDialog from './PackDialog.jsx'
+import { clampText } from './packing.js'
 import AiPasteBar from './AiPasteBar.jsx'
+import { createShare, fetchShare, shareLink, shareIdFromHash, shareErrorText } from './share.js'
+import { useShareSync } from './useShareSync.js'
 import { buildChatGptUrl, parsePlan, planToTable } from './ai.js'
 import { CHATGPT_URL } from './config.js'
 import { useToast } from '@astryxdesign/core/Toast'
@@ -19,10 +23,68 @@ import AppBrand, { ToolbarDivider } from '../../shared/AppBrand.jsx'
 // 일정표 짜기 (plan) — 지도와 따로 쓰는 전체 화면. 기획은 PLANNING_plan.md
 // map 코드를 가져다 쓸 수는 있지만, map이 plan을 가져다 쓰지는 않는다 (plan을 떼어 내도 map은 그대로 동작)
 // 엑셀 시트처럼 표를 여러 개 두고 탭으로 오간다. [+ 새 일정표]는 지우지 않고 '표 N'을 새로 만든다
+const countryFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('country')
+
 export default function PlanPage() {
   // 처음 열 때 브라우저에 저장된 표들을 불러온다 (없으면 빈 '표 1')
-  const [book, setBook] = useState(() => loadBook(window.localStorage, todayISO()))
+  // 지도의 [계획 짜기]로 왔으면(#/plan?country=…) 그 나라를 표에 넣는다
+  const [book, setBook] = useState(() => openWithCountry(loadBook(window.localStorage, todayISO()), countryFromHash(), todayISO()))
+  useEffect(() => {
+    if (countryFromHash()) window.history.replaceState(null, '', '#/plan') // 새로고침해도 다시 만들지 않게
+  }, [])
   const active = book.sheets.find((s) => s.id === book.activeId)
+  const toast = useToast()
+
+  // 표 화면을 새로 그리는 번호: 다른 사람이 고친 내용을 받으면 올린다 (표 화면은 처음 받은 내용으로 그려지므로)
+  const [rev, setRev] = useState(0)
+  const bump = () => setRev((r) => r + 1)
+
+  // 링크로 공유한 표 (PLANNING_v2.md 5장): 공유 중인 표는 고치면 서버에 저장하고, 몇 초마다 새 내용을 가져온다
+  const { adopt } = useShareSync({ book, setBook, onRemote: bump, toast })
+
+  // 공유 링크로 왔으면(#/plan/s/번호) 그 표를 탭으로 추가한다 (이미 있으면 그 탭으로)
+  useEffect(() => {
+    const id = shareIdFromHash(window.location.hash)
+    if (!id) return
+    window.history.replaceState(null, '', '#/plan')
+    fetchShare(id)
+      .then((server) => {
+        if (!server) return toast({ body: '공유된 표를 찾지 못했어요. 링크를 확인해 주세요', uniqueID: 'share-open' })
+        adopt(server)
+        setBook((b) => {
+          const have = b.sheets.find((s) => s.shareId === id)
+          if (have) return { ...b, activeId: have.id }
+          const sheet = { id: crypto.randomUUID(), name: server.name, plan: server.plan, shareId: id, shareVersion: server.version }
+          return { sheets: [...b.sheets, sheet], activeId: sheet.id }
+        })
+        bump()
+        toast({ body: `공유된 표 '${server.name}'을(를) 열었어요. 고치면 같이 쓰는 사람에게도 반영돼요`, uniqueID: 'share-open' })
+      })
+      .catch((err) => toast({ body: shareErrorText(err, '공유된 표를 불러오지 못했어요'), uniqueID: 'share-open' }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 열 때 한 번
+  }, [])
+
+  // [공유 링크]: 처음이면 서버에 올리고, 링크를 복사한다
+  const shareActive = async () => {
+    try {
+      let id = active.shareId
+      if (!id) {
+        const server = await createShare(active.name, active.plan)
+        adopt(server)
+        id = server.id
+        setBook((b) => ({ ...b, sheets: b.sheets.map((s) => (s.id === active.id ? { ...s, shareId: id, shareVersion: server.version } : s)) }))
+      }
+      const link = shareLink(id)
+      const copied = await navigator.clipboard?.writeText(link).then(() => true, () => false)
+      toast({
+        body: copied ? '링크를 복사했어요. 링크를 아는 사람은 누구나 이 표를 보고 고칠 수 있어요' : `이 링크를 보내 주세요: ${link}`,
+        autoHideDuration: 8000,
+        uniqueID: 'share-link',
+      })
+    } catch (err) {
+      toast({ body: shareErrorText(err, '공유 링크를 만들지 못했어요'), autoHideDuration: 8000, uniqueID: 'share-link' })
+    }
+  }
 
   // 바뀔 때마다 자동 저장 (표 목록, 지금 보는 표, 각 표의 블록·날짜·메모)
   useEffect(() => {
@@ -38,7 +100,6 @@ export default function PlanPage() {
     })
 
   // [AI로 일정 짜기] (PLANNING_AI.md): 선택 창 → 질문 복사 + ChatGPT 창 → [ChatGPT 답 붙여넣기] → 새 표
-  const toast = useToast()
   const [isAiOpen, setAiOpen] = useState(false)
   const [aiBar, setAiBar] = useState(null) // null이면 붙여넣기 줄 숨김, { blocked, long }이면 보임
   const [aiSkipped, setAiSkipped] = useState(null) // 방금 만든 AI 표의 못 읽은 줄 { sheetId, lines } (저장 안 함)
@@ -86,6 +147,26 @@ export default function PlanPage() {
   const closeAiNote = () => setBook((b) => ({ ...b, sheets: b.sheets.map((x) => (x.id === b.activeId ? { ...x, aiNote: false } : x)) }))
   const skipped = aiSkipped?.sheetId === active.id ? aiSkipped.lines : []
 
+  // 표 이름 바꾸기: 탭을 길게(0.5초) 누르면 창이 열린다. 1~20자 (준비물 창을 같이 쓴다)
+  const [renaming, setRenaming] = useState(null) // 이름을 바꿀 표 id
+  const pressTimer = useRef(null)
+  const cancelPress = () => clearTimeout(pressTimer.current)
+  const longPress = (id) => ({
+    onPointerDown: () => {
+      cancelPress()
+      pressTimer.current = setTimeout(() => setRenaming(id), 500)
+    },
+    onPointerUp: cancelPress,
+    onPointerLeave: cancelPress,
+    onPointerCancel: cancelPress,
+    onContextMenu: (e) => e.preventDefault(), // 휴대폰에서 길게 누를 때 뜨는 메뉴 막기
+  })
+  const renamingSheet = book.sheets.find((s) => s.id === renaming)
+  const rename = (name) => {
+    setBook((b) => ({ ...b, sheets: b.sheets.map((x) => (x.id === renaming ? { ...x, name: clampText(name.trim()) } : x)) }))
+    setRenaming(null)
+  }
+
   // [이 표 지우기]: 확인 창 뒤 지금 표를 지우고 옆 표로 (표가 하나뿐이면 지울 수 없다)
   const [isDeleteOpen, setDeleteOpen] = useState(false)
   const deleteActive = () => {
@@ -108,17 +189,13 @@ export default function PlanPage() {
         <Button label="← 지도로" href="#/" variant="secondary" size="sm" />
       </header>
 
-      {/* 표 탭 (엑셀 시트처럼): 표 1, 표 2 … + 새 일정표, 이 표 지우기 */}
+      {/* 표 탭 (엑셀 시트처럼): 표 1, 표 2 … (길게 누르면 이름 바꾸기) + 새 일정표, 이 표 지우기 */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 16px 0' }}>
         <TabList value={book.activeId} onChange={select} role="tablist" aria-label="일정표 목록" size="sm">
-          {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.name} />)}
+          {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.shareId ? `${s.name} · 공유` : s.name} {...longPress(s.id)} />)}
         </TabList>
         <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
-        <Button label="AI로 일정 짜기" variant="secondary" size="sm" onClick={() => setAiOpen(true)} />
         <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
-        <p style={{ margin: 0, flexBasis: '100%', fontSize: 12, color: COLOR.textSub }}>
-          자동으로 이 브라우저에 저장돼요. 다른 브라우저·기기에서는 안 보이고, 브라우저 데이터(캐시·쿠키)를 지우면 사라져요.
-        </p>
       </div>
 
       {aiBar && <AiPasteBar state={aiBar} onPaste={pasteAi} onClose={() => setAiBar(null)} />}
@@ -142,16 +219,21 @@ export default function PlanPage() {
         </div>
       )}
 
-      {/* 표를 바꾸면 key가 바뀌어 그 표의 내용으로 새로 그린다 */}
-      <PlanSheet key={active.id} initial={active.plan} name={active.name} onChange={updateActive} />
+      {/* 표를 바꾸거나 다른 사람이 고친 내용을 받으면 key가 바뀌어 그 내용으로 새로 그린다 */}
+      <PlanSheet key={`${active.id}-${rev}`} initial={active.plan} name={active.name} onChange={updateActive} onAi={() => setAiOpen(true)} onShare={shareActive} isShared={!!active.shareId} />
 
-      <AiDialog isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
+      {/* 표나 표의 나라가 바뀌면 창을 새로 그려 나라를 다시 미리 채운다 */}
+      <AiDialog key={`${active.id}-${active.plan.country}`} isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
+
+      {renamingSheet && (
+        <PackDialog item={{ text: renamingSheet.name }} title="표 이름 바꾸기" label="표 이름" placeholder="예: 오사카 여행" onSave={rename} onClose={() => setRenaming(null)} />
+      )}
 
       <AlertDialog
         isOpen={isDeleteOpen}
         onOpenChange={setDeleteOpen}
         title={`${active.name}을(를) 지울까요?`}
-        description="이 표의 블록, 날짜, 메모가 모두 지워져요. 되돌릴 수 없어요."
+        description={active.shareId ? '내 화면에서만 지워져요. 같이 쓰는 사람에게는 그대로 남아요.' : '이 표의 블록, 날짜, 메모가 모두 지워져요. 되돌릴 수 없어요.'}
         actionLabel="지우기"
         onAction={deleteActive}
       />

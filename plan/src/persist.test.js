@@ -1,6 +1,6 @@
 // 실행: node plan/src/persist.test.js — 자동 저장 읽기·쓰기 (표 여러 개)
 import assert from 'node:assert/strict'
-import { checkPlan, parseBook, loadBook, saveBook, emptyPlan, nextSheetName, newSheet, BOOK_KEY, OLD_KEY } from './persist.js'
+import { checkPlan, parseBook, loadBook, saveBook, emptyPlan, nextSheetName, newSheet, openWithCountry, BOOK_KEY, OLD_KEY } from './persist.js'
 
 // 기획서 4장 예시가 그대로 읽힌다
 const sample = {
@@ -10,8 +10,11 @@ const sample = {
     { id: 'b2', title: '박물관', color: 5, day: null, start: null, duration: 90 },
   ],
   packing: [{ id: 'p1', text: '여권', packed: true }, { id: 'p2', text: '충전기', packed: false }],
+  country: '392',
 }
 assert.deepEqual(checkPlan(sample), sample)
+const { country: _c, ...oldSave } = sample
+assert.equal(checkPlan(oldSave).country, null) // 나라가 없던 예전 저장
 assert.equal(checkPlan(null), null)
 assert.equal(checkPlan({ days: 3 }), null) // 날짜 없음
 
@@ -71,4 +74,13 @@ const broken = { getItem: () => { throw new Error('막힘') }, setItem: () => { 
 assert.equal(loadBook(broken, '2026-11-12').sheets.length, 1)
 saveBook(broken, migrated)
 assert.ok(BOOK_KEY)
+// 지도에서 [계획 짜기]: 비어 있는 표면 그 표에, 아니면 새 표에 나라
+const emptyBook = { sheets: [{ id: 'a', name: '표 1', plan: emptyPlan('2026-12-01') }], activeId: 'a' }
+const b1 = openWithCountry(emptyBook, '392', '2026-12-01', 'n')
+assert.deepEqual([b1.sheets.length, b1.activeId, b1.sheets[0].plan.country], [1, 'a', '392'])
+const b2 = openWithCountry(b1, '764', '2026-12-01', 'n') // 이미 나라가 있음 → 새 표
+assert.deepEqual([b2.sheets.length, b2.activeId, b2.sheets[1].name, b2.sheets[1].plan.country, b2.sheets[0].plan.country], [2, 'n', '표 2', '764', '392'])
+const withBlock = { sheets: [{ id: 'a', name: '표 1', plan: { ...emptyPlan('2026-12-01'), blocks: sample.blocks } }], activeId: 'a' }
+assert.equal(openWithCountry(withBlock, '392', '2026-12-01', 'n').sheets.length, 2) // 블록이 있음 → 새 표
+assert.equal(openWithCountry(emptyBook, null, '2026-12-01'), emptyBook) // 나라 없이 왔으면 그대로
 console.log('ok')

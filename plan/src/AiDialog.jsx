@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
-import { Typeahead, TypeaheadItem, createStaticSource } from '@astryxdesign/core/Typeahead'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Button } from '@astryxdesign/core/Button'
 import { ToggleButton } from '@astryxdesign/core/ToggleButton'
@@ -10,6 +9,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { AI_KEYWORDS, AI_MAX_KEYWORDS, AI_TIME_RANGES, AI_DEFAULT_TIME, AI_PACES, AI_DEFAULT_PACE } from './config.js'
 import { AI_COUNTRIES, checkCity, buildPrompt } from './ai.js'
 import { dayLabel } from './time.js'
+import CountryPicker from './CountryPicker.jsx'
 import { COLOR } from '../../shared/tokens.js'
 import { WARNING_COLORS } from '../../map/src/config.js'
 
@@ -19,28 +19,25 @@ const josa = (word, withJong, without) => {
   const jong = code >= 0 && code < 11172 ? code % 28 : 0
   return word + (jong && !(without === '로' && jong === 8) ? withJong : without)
 }
-const toItem = (c) => ({ id: c.key, label: c.name, auxiliaryData: { country: c, keywords: [] } })
-const ITEMS = AI_COUNTRIES.map(toItem).sort((a, b) => a.label.localeCompare(b.label, 'ko'))
 const section = { border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }
 const chips = { display: 'flex', flexWrap: 'wrap', gap: 6 }
 
-// AI로 일정 짜기 선택 창 (PLANNING_AI.md 2장). plan = 지금 표 { startDate, days }
+// AI로 일정 짜기 선택 창 (PLANNING_AI.md 2장). plan = 지금 표 { startDate, days, country } — 나라는 표의 나라로 미리 채운다
 // [ChatGPT에 물어보기]를 누르면 onAsk(질문 글)
 export default function AiDialog({ isOpen, plan, onAsk, onClose }) {
-  const [country, setCountry] = useState(null) // Typeahead 항목
+  const [countryKey, setCountryKey] = useState(plan.country ?? null)
   const [city, setCity] = useState('')
   const [wants, setWants] = useState([])
   const [time, setTime] = useState(AI_DEFAULT_TIME)
   const [pace, setPace] = useState(AI_DEFAULT_PACE)
-  const source = useMemo(() => createStaticSource(ITEMS), [])
 
-  const c = country?.auxiliaryData.country
+  const c = AI_COUNTRIES.find((k) => k.key === countryKey)
   const check = c && city.trim() ? checkCity(c.key, city) : null
   const canAsk = Boolean(c && city.trim())
   const range = `${dayLabel(plan.startDate, 0).date.replace(' (', '(')} ~ ${dayLabel(plan.startDate, plan.days - 1).date.replace(' (', '(')}, ${plan.days}일`
 
-  const pickCountry = (item) => {
-    setCountry(item)
+  const pickCountry = (country) => {
+    setCountryKey(country?.key ?? null)
     setCity('')
   }
   const toggleWant = (w, on) => setWants((list) => (on ? [...list, w] : list.filter((x) => x !== w)))
@@ -58,18 +55,7 @@ export default function AiDialog({ isOpen, plan, onAsk, onClose }) {
         {/* 1. 나라 → 도시 */}
         <fieldset style={section}>
           <legend><Text weight="semibold">어디로 가요?</Text></legend>
-          <Typeahead
-            label="나라"
-            placeholder="나라 검색 (예: 일본)"
-            width="100%"
-            searchSource={source}
-            debounceMs={0}
-            hasEntriesOnFocus
-            value={country}
-            onChange={pickCountry}
-            emptySearchText="고를 수 있는 나라가 아니에요"
-            renderItem={(item) => <TypeaheadItem item={item} />}
-          />
+          <CountryPicker value={countryKey} onChange={pickCountry} />
           {c && (
             <>
               <div style={chips}>
@@ -84,7 +70,7 @@ export default function AiDialog({ isOpen, plan, onAsk, onClose }) {
             <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0, padding: '8px 10px', borderRadius: 6, background: WARNING_COLORS.background, border: `1px solid ${WARNING_COLORS.border}`, color: WARNING_COLORS.text, fontSize: 13 }}>
               <Icon icon="warning" size="sm" color="inherit" />
               <span style={{ flex: 1 }}>{josa(city.trim(), '은', '는')} {check.country.name} 도시예요</span>
-              <Button label={`${josa(check.country.name, '으로', '로')} 바꾸기`} size="sm" variant="secondary" onClick={() => setCountry(toItem(check.country))} />
+              <Button label={`${josa(check.country.name, '으로', '로')} 바꾸기`} size="sm" variant="secondary" onClick={() => setCountryKey(check.country.key)} />
             </p>
           )}
           {/* 목록에 없는 도시는 아무 안내 없이 그대로 쓴다 (사용자 요청, 2026-12-01) */}
