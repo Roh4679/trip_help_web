@@ -146,10 +146,10 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi }) {
             value={{ start: startDate, end: lastDayISO(startDate, days) }}
             onChange={changeRange}
             maxRangeSpan={MAX_DAYS}
-            width={320}
+            width={260}
           />
         </InternationalizationProvider>
-        <CountryPicker value={country} onChange={(c) => setCountry(c?.key ?? null)} width={180} />
+        <CountryPicker value={country} onChange={(c) => setCountry(c?.key ?? null)} width={140} />
         <Button label="PNG로 저장" variant="secondary" onClick={() => downloadPlanPng({ startDate, days, endHour, memo, blocks, packing }, name)} />
       </div>
 

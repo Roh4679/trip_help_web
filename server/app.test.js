@@ -45,6 +45,11 @@ try {
   assert.equal((await call('PUT', `${base}/${made.body.id}`, { name: 'a', plan })).status, 400) // 버전 없음
   const big = await call('POST', base, { name: '큼', plan: { ...plan, memo: 'x'.repeat(200_000) } })
   assert.equal(big.status, 413) // 100KB 넘음
+  // 저장소가 없으면(Vercel에 Redis 미연결) 503
+  const bare = makeApp(null).listen(0)
+  const r503 = await fetch(`http://localhost:${bare.address().port}/api/sheets/x`)
+  bare.close()
+  assert.equal(r503.status, 503)
   console.log('ok')
 } finally {
   server.close()

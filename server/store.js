@@ -54,6 +54,8 @@ function fileStore(path) {
   }
 }
 
+// Vercel에는 파일을 계속 둘 곳이 없다: Redis가 없으면 저장소 없음(null) → API가 503으로 알린다
 export function makeStore(path = resolve(import.meta.dirname, '../.data/sheets.json')) {
-  return REDIS_URL && REDIS_TOKEN ? redisStore() : fileStore(path)
+  if (REDIS_URL && REDIS_TOKEN) return redisStore()
+  return process.env.VERCEL ? null : fileStore(path)
 }

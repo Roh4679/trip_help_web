@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { saveShare, fetchShare } from './share.js'
+import { saveShare, fetchShare, shareErrorText } from './share.js'
 
 // 공유 중인 표 맞추기 (PLANNING_v2.md 5.2). 보고 있는 표가 공유 중(sheet.shareId)일 때만
 // - 고치면 0.8초 모아서 서버에 저장. 다른 사람이 먼저 고쳤으면(409) 서버 내용으로 바꾸고 알린다
@@ -52,8 +52,8 @@ export function useShareSync({ book, setBook, onRemote, toast }) {
           synced.current[sid] = snapshot(cur)
           setBook((b) => ({ ...b, sheets: b.sheets.map((s) => (s.shareId === sid ? { ...s, shareVersion: r.sheet.version } : s)) }))
         }
-      } catch {
-        toast({ body: '공유 표를 저장하지 못했어요. 인터넷 연결을 확인해 주세요', uniqueID: 'share-sync' })
+      } catch (err) {
+        toast({ body: shareErrorText(err, '공유 표를 저장하지 못했어요'), uniqueID: 'share-sync' })
       } finally {
         busy.current = false
       }

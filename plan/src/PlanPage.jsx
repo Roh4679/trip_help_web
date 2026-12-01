@@ -10,7 +10,7 @@ import AiDialog from './AiDialog.jsx'
 import PackDialog from './PackDialog.jsx'
 import { clampText } from './packing.js'
 import AiPasteBar from './AiPasteBar.jsx'
-import { createShare, fetchShare, shareLink, shareIdFromHash } from './share.js'
+import { createShare, fetchShare, shareLink, shareIdFromHash, shareErrorText } from './share.js'
 import { useShareSync } from './useShareSync.js'
 import { buildChatGptUrl, parsePlan, planToTable } from './ai.js'
 import { CHATGPT_URL } from './config.js'
@@ -60,7 +60,7 @@ export default function PlanPage() {
         bump()
         toast({ body: `공유된 표 '${server.name}'을(를) 열었어요. 고치면 같이 쓰는 사람에게도 반영돼요`, uniqueID: 'share-open' })
       })
-      .catch(() => toast({ body: '공유된 표를 불러오지 못했어요. 인터넷 연결을 확인해 주세요', uniqueID: 'share-open' }))
+      .catch((err) => toast({ body: shareErrorText(err, '공유된 표를 불러오지 못했어요'), uniqueID: 'share-open' }))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 열 때 한 번
   }, [])
 
@@ -81,8 +81,8 @@ export default function PlanPage() {
         autoHideDuration: 8000,
         uniqueID: 'share-link',
       })
-    } catch {
-      toast({ body: '공유 링크를 만들지 못했어요. 인터넷 연결을 확인해 주세요', uniqueID: 'share-link' })
+    } catch (err) {
+      toast({ body: shareErrorText(err, '공유 링크를 만들지 못했어요'), autoHideDuration: 8000, uniqueID: 'share-link' })
     }
   }
 
@@ -185,11 +185,6 @@ export default function PlanPage() {
         <Button label={active.shareId ? '공유 링크 복사' : '공유 링크'} variant="secondary" size="sm" onClick={shareActive} />
         <Button label="이름 바꾸기" variant="ghost" size="sm" onClick={() => setRenameOpen(true)} />
         <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
-        <p style={{ margin: 0, flexBasis: '100%', fontSize: 12, color: COLOR.textSub }}>
-          {active.shareId
-            ? '공유 중인 표예요. 고치면 같이 쓰는 사람에게도 몇 초 안에 반영돼요.'
-            : '자동으로 이 브라우저에 저장돼요. 다른 브라우저·기기에서는 안 보이고, 브라우저 데이터(캐시·쿠키)를 지우면 사라져요.'}
-        </p>
       </div>
 
       {aiBar && <AiPasteBar state={aiBar} onPaste={pasteAi} onClose={() => setAiBar(null)} />}

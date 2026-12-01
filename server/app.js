@@ -18,6 +18,8 @@ function clean(body) {
 export function makeApp(store = makeStore()) {
   const app = express()
   app.use(express.json({ limit: '100kb' })) // 한 표 최대 크기
+  // 배포 서버에 저장소(Upstash Redis)가 아직 연결되지 않음
+  app.use('/api', (req, res, next) => (store ? next() : res.status(503).json({ error: '공유 저장소가 연결되지 않았어요' })))
 
   app.post('/api/sheets', async (req, res) => {
     const data = clean(req.body)
