@@ -155,8 +155,11 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
           </InternationalizationProvider>
           <CountryPicker value={country} onChange={(c) => setCountry(c?.key ?? null)} width={140} />
           <span style={{ flex: 1 }} />
+          {/* 아이콘 두 개는 서로 붙여서 (줄의 다른 칸 간격 12px보다 좁게) */}
+          <span style={{ display: 'flex', gap: 2 }}>
           <IconButton label="PNG로 저장" tooltip="PNG로 저장" icon={<Download size={16} />} variant="ghost" size="sm" onClick={() => downloadPlanPng({ startDate, days, endHour, memo, blocks, packing }, name)} />
           <IconButton label={isShared ? '공유 링크 복사' : '공유 링크 만들기'} tooltip={isShared ? '공유 링크 복사' : '공유 링크 만들기'} icon={<Share2 size={16} />} variant="ghost" size="sm" onClick={onShare} />
+          </span>
         </div>
       </div>
 
