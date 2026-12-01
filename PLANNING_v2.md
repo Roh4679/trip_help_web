@@ -1,6 +1,6 @@
 # 일정표 2차 — 기획서 (공유, 표 이름, 지도 → 계획, 날짜 범위·나라, AI 버튼 위치)
 
-> 일정표 짜기(PLANNING_plan.md)와 AI로 일정 짜기(PLANNING_AI.md)에 더하는 기능. 작업은 `feature/plan-v2` 브랜치, 써 보고 main에 합친다.
+> 일정표 짜기(PLANNING_plan.md)와 AI로 일정 짜기(PLANNING_AI.md)에 더하는 기능. `feature/plan-v2`에서 만들어 2026-12-01에 main에 합쳤다(merge a016145). 공유가 배포 사이트에서 되려면 Vercel에 Upstash Redis 연결이 필요하다.
 > 사용자 요청(2026-12-01) 5가지와, 그때 정한 답을 적는다.
 
 ---
