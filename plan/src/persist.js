@@ -62,6 +62,19 @@ export function openWithCountry(book, country, startDate, id = crypto.randomUUID
   return { sheets: [...book.sheets, { ...sheet, plan: { ...sheet.plan, country, packing: addCountryItems([], items) } }], activeId: sheet.id }
 }
 
+// 공유 표가 서버에서 지워졌을 때(처음 공유한 사람이 지움): 그 표를 내 탭에서도 뺀다. 하나도 안 남으면 빈 '표 N'을 만든다
+export function dropShared(book, shareId, startDate, id = crypto.randomUUID()) {
+  const i = book.sheets.findIndex((s) => s.shareId === shareId)
+  if (i < 0) return book
+  const sheets = book.sheets.filter((s) => s.shareId !== shareId)
+  if (!sheets.length) {
+    const sheet = newSheet(book.sheets, startDate, id)
+    return { sheets: [sheet], activeId: sheet.id }
+  }
+  const activeId = sheets.some((s) => s.id === book.activeId) ? book.activeId : sheets[Math.max(0, i - 1)].id
+  return { sheets, activeId }
+}
+
 // 저장된 글자 → 표 묶음. 깨진 표는 버리고, 하나도 없으면 null
 export function parseBook(raw) {
   const b = parse(raw)

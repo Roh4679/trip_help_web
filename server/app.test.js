@@ -25,7 +25,8 @@ try {
   assert.equal(made.body.name, '오사카 여행') // 앞뒤 공백 정리
   assert.ok(/^[\w-]{11}$/.test(made.body.id))
   const got = await call('GET', `${base}/${made.body.id}`)
-  assert.deepEqual(got.body, made.body)
+  const { ownerKey: _k, ...madePublic } = made.body
+  assert.deepEqual(got.body, madePublic)
 
   // 고치기: 버전이 맞으면 저장하고 버전 + 1
   const memo = { ...plan, memo: '숙소 예약 번호 1234' }
@@ -35,7 +36,19 @@ try {
   // 다른 사람이 먼저 고쳤으면(옛 버전으로 저장) 409 + 서버 표
   const late = await call('PUT', `${base}/${made.body.id}`, { version: 1, name: '오사카', plan })
   assert.equal(late.status, 409)
+  assert.equal(late.body.sheet.ownerHash, undefined)
   assert.deepEqual([late.body.sheet.version, late.body.sheet.plan.memo], [2, '숙소 예약 번호 1234'])
+
+  // 원래 공유한 사람만 지울 수 있다. 만들 때만 ownerKey를 주고, 다른 응답에는 주인 표시가 없다
+  assert.ok(made.body.ownerKey)
+  assert.equal(got.body.ownerKey, undefined)
+  assert.equal(got.body.ownerHash, undefined)
+  const del = (key) => fetch(`${base}/${made.body.id}`, { method: 'DELETE', headers: key ? { 'X-Owner-Key': key } : {} })
+  assert.equal((await del()).status, 403) // 열쇠 없음
+  assert.equal((await del('wrong-key')).status, 403)
+  assert.equal((await del(made.body.ownerKey)).status, 204)
+  assert.equal((await call('GET', `${base}/${made.body.id}`)).status, 404) // 모두에게서 없어짐
+  assert.equal((await del(made.body.ownerKey)).status, 404)
 
   // 이상한 요청
   assert.equal((await call('GET', `${base}/없는번호`)).status, 404)

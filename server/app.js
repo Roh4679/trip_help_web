@@ -2,8 +2,10 @@
 //   POST /api/sheets      { name, plan }          → 201 { id, version: 1, name, plan }
 //   GET  /api/sheets/:id                           → 200 표 / 404
 //   PUT  /api/sheets/:id  { version, name, plan } → 200 새 표(version + 1) / 409 { sheet: 서버 표 } (다른 사람이 먼저 고침)
+//   DELETE /api/sheets/:id  (머리글 X-Owner-Key)   → 204 지움 / 403 원래 공유한 사람이 아님
+// 원래 공유한 사람: 만들 때(POST) 한 번만 주는 ownerKey를 가진 사람. 서버에는 그 해시만 둔다
 import express from 'express'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
 import { checkPlan } from '../plan/src/persist.js'
 import { clampText } from '../plan/src/packing.js'
 import { makeStore } from './store.js'
@@ -15,6 +17,10 @@ function clean(body) {
   return plan && name ? { name, plan } : null
 }
 
+const hash = (key) => createHash('sha256').update(String(key)).digest()
+// 저장한 표에서 원래 공유한 사람 표시(ownerHash)는 빼고 돌려준다
+const pub = ({ ownerHash: _o, ...sheet }) => sheet
+
 export function makeApp(store = makeStore()) {
   const app = express()
   app.use(express.json({ limit: '100kb' })) // 한 표 최대 크기
@@ -24,15 +30,16 @@ export function makeApp(store = makeStore()) {
   app.post('/api/sheets', async (req, res) => {
     const data = clean(req.body)
     if (!data) return res.status(400).json({ error: '표 모양이 이상해요' })
-    const sheet = { id: randomBytes(8).toString('base64url'), version: 1, ...data }
+    const ownerKey = randomBytes(18).toString('base64url')
+    const sheet = { id: randomBytes(8).toString('base64url'), version: 1, ...data, ownerHash: hash(ownerKey).toString('hex') }
     await store.put(sheet)
-    res.status(201).json(sheet)
+    res.status(201).json({ ...pub(sheet), ownerKey }) // ownerKey는 이때 한 번만
   })
 
   app.get('/api/sheets/:id', async (req, res) => {
     const sheet = await store.get(req.params.id)
     if (!sheet) return res.status(404).json({ error: '공유된 표가 없어요' })
-    res.json(sheet)
+    res.json(pub(sheet))
   })
 
   // 나중 저장이 이김 + 안내: 내가 가진 버전이 서버 버전과 다르면 거절하고 서버 표를 돌려준다
@@ -42,10 +49,21 @@ export function makeApp(store = makeStore()) {
     if (!data || !Number.isInteger(req.body.version)) return res.status(400).json({ error: '표 모양이 이상해요' })
     const now = await store.get(req.params.id)
     if (!now) return res.status(404).json({ error: '공유된 표가 없어요' })
-    if (now.version !== req.body.version) return res.status(409).json({ sheet: now })
-    const sheet = { id: now.id, version: now.version + 1, ...data }
+    if (now.version !== req.body.version) return res.status(409).json({ sheet: pub(now) })
+    const sheet = { id: now.id, version: now.version + 1, ...data, ownerHash: now.ownerHash }
     await store.put(sheet)
-    res.json(sheet)
+    res.json(pub(sheet))
+  })
+
+  // 원래 공유한 사람이 지우면 모두에게서 없어진다 (같이 쓰던 사람은 다음 가져오기에서 404를 받고 탭을 지운다)
+  app.delete('/api/sheets/:id', async (req, res) => {
+    const now = await store.get(req.params.id)
+    if (!now) return res.status(404).json({ error: '공유된 표가 없어요' })
+    const given = hash(req.get('X-Owner-Key') ?? '')
+    const owner = now.ownerHash ? Buffer.from(now.ownerHash, 'hex') : null
+    if (!owner || !timingSafeEqual(given, owner)) return res.status(403).json({ error: '표를 처음 공유한 사람만 모두에게서 지울 수 있어요' })
+    await store.del(now.id)
+    res.status(204).end()
   })
 
   // 예상 못 한 오류(저장소 연결 실패 등)는 500, 요청이 깨졌으면 4xx

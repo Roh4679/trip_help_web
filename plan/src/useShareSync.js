@@ -5,20 +5,23 @@ import { saveShare, fetchShare, shareErrorText } from './share.js'
 // - 고치면 0.8초 모아서 서버에 저장. 다른 사람이 먼저 고쳤으면(409) 서버 내용으로 바꾸고 알린다
 // - 5초마다, 그리고 창에 돌아올 때 서버에서 새 내용을 가져온다 (내가 아직 저장 안 한 수정이 있으면 건너뜀 → 저장 때 409로 처리)
 // onRemote(): 서버 내용으로 바꿨으니 표 화면을 새로 그리라는 신호. 돌려주는 adopt(서버 표)는 처음 받은 표를 "맞춰진 상태"로 기록한다
+// onGone(공유 번호, 표 이름): 서버에 표가 없어짐(처음 공유한 사람이 지움)
 const SAVE_DELAY = 800
 const POLL_MS = 5000
 const snapshot = (s) => JSON.stringify({ name: s.name, plan: s.plan })
 
-export function useShareSync({ book, setBook, onRemote, toast }) {
+export function useShareSync({ book, setBook, onRemote, onGone, toast }) {
   const active = book.sheets.find((s) => s.id === book.activeId)
   const sid = active?.shareId
   const synced = useRef({}) // 공유 번호 → 서버와 마지막으로 맞춘 내용
   const busy = useRef(false) // 저장 중
   const activeRef = useRef(active)
   const onRemoteRef = useRef(onRemote)
+  const onGoneRef = useRef(onGone)
   useLayoutEffect(() => {
     activeRef.current = active
     onRemoteRef.current = onRemote
+    onGoneRef.current = onGone
   })
 
   const setFromServer = (server) => {
@@ -53,7 +56,8 @@ export function useShareSync({ book, setBook, onRemote, toast }) {
           setBook((b) => ({ ...b, sheets: b.sheets.map((s) => (s.shareId === sid ? { ...s, shareVersion: r.sheet.version } : s)) }))
         }
       } catch (err) {
-        toast({ body: shareErrorText(err, '공유 표를 저장하지 못했어요'), uniqueID: 'share-sync' })
+        if (err.status === 404) onGoneRef.current(sid, cur.name)
+        else toast({ body: shareErrorText(err, '공유 표를 저장하지 못했어요'), uniqueID: 'share-sync' })
       } finally {
         busy.current = false
       }
@@ -70,6 +74,7 @@ export function useShareSync({ book, setBook, onRemote, toast }) {
       if (document.hidden || busy.current || cur?.shareId !== sid) return
       try {
         const server = await fetchShare(sid)
+        if (!server) return onGoneRef.current(sid, cur.name) // 처음 공유한 사람이 지움
         const latest = activeRef.current
         const unsaved = snapshot(latest) !== synced.current[sid]
         if (server && server.version > (latest.shareVersion ?? 0) && !unsaved) {

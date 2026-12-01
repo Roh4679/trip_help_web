@@ -33,9 +33,10 @@ npm start        # 화면을 빌드하고 서버 실행 → http://localhost:300
 
 | 요청 | 하는 일 |
 |---|---|
-| `POST /api/sheets` `{ name, plan }` | 표를 공유하고 공유 번호를 받는다 |
+| `POST /api/sheets` `{ name, plan }` | 표를 공유하고 공유 번호와 지우기용 열쇠(`ownerKey`, 이때 한 번만)를 받는다 |
 | `GET /api/sheets/:id` | 공유된 표를 가져온다 |
 | `PUT /api/sheets/:id` `{ version, name, plan }` | 고친 표를 저장한다. 그 사이 다른 사람이 먼저 고쳤으면 `409`와 최신 표 |
+| `DELETE /api/sheets/:id` (머리글 `X-Owner-Key`) | 처음 공유한 사람이 표를 지운다 (모두에게서 없어짐). 열쇠가 틀리면 `403` |
 
 ## 배포 (Vercel)
 

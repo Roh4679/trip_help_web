@@ -28,6 +28,9 @@ function redisStore() {
     async put(sheet) {
       await redis('SET', KEY(sheet.id), JSON.stringify(sheet))
     },
+    async del(id) {
+      await redis('DEL', KEY(id))
+    },
   }
 }
 
@@ -49,6 +52,11 @@ function fileStore(path) {
       const all = await read()
       all[sheet.id] = sheet
       await mkdir(dirname(path), { recursive: true })
+      await writeFile(path, JSON.stringify(all))
+    },
+    async del(id) {
+      const all = await read()
+      delete all[id]
       await writeFile(path, JSON.stringify(all))
     },
   }

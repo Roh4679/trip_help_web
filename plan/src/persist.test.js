@@ -1,6 +1,6 @@
 // 실행: node plan/src/persist.test.js — 자동 저장 읽기·쓰기 (표 여러 개)
 import assert from 'node:assert/strict'
-import { checkPlan, parseBook, loadBook, saveBook, emptyPlan, nextSheetName, newSheet, openWithCountry, BOOK_KEY, OLD_KEY } from './persist.js'
+import { checkPlan, parseBook, loadBook, saveBook, emptyPlan, nextSheetName, newSheet, openWithCountry, dropShared, BOOK_KEY, OLD_KEY } from './persist.js'
 
 // 기획서 4장 예시가 그대로 읽힌다
 const sample = {
@@ -85,4 +85,11 @@ assert.equal(openWithCountry(withBlock, '392', '2026-12-01', 'n').sheets.length,
 assert.equal(openWithCountry(emptyBook, null, '2026-12-01'), emptyBook) // 나라 없이 왔으면 그대로
 assert.deepEqual(openWithCountry(emptyBook, '392', '2026-12-01', 'n', ['동전 지갑']).sheets[0].plan.packing.map((it) => it.text), ['동전 지갑']) // 물품을 준비물에
 assert.deepEqual(openWithCountry(b1, '764', '2026-12-01', 'n', ['선크림']).sheets[1].plan.packing.map((it) => it.text), ['선크림']) // 새 표에도
+// 공유 표가 서버에서 지워짐 → 내 탭에서도 빼고 옆 표로, 하나도 안 남으면 빈 표
+const shared = { sheets: [{ id: 'a', name: '표 1', plan: emptyPlan('2026-12-01') }, { id: 'b', name: '오사카', plan: emptyPlan('2026-12-01'), shareId: 'S1' }], activeId: 'b' }
+assert.deepEqual([dropShared(shared, 'S1', '2026-12-01').sheets.map((s) => s.id), dropShared(shared, 'S1', '2026-12-01').activeId], [['a'], 'a'])
+assert.equal(dropShared(shared, '없음', '2026-12-01'), shared)
+const onlyShared = { sheets: [shared.sheets[1]], activeId: 'b' }
+const left = dropShared(onlyShared, 'S1', '2026-12-01', 'new')
+assert.deepEqual([left.sheets.length, left.activeId, left.sheets[0].shareId], [1, 'new', undefined])
 console.log('ok')

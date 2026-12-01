@@ -7,7 +7,7 @@ async function json(res) {
 }
 const send = (method, url, body) => fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-// 새로 공유 → { id, version, name, plan }
+// 새로 공유 → { id, version, name, plan, ownerKey } — ownerKey는 처음 공유한 사람만 가진다 (모두에게서 지울 때 씀)
 export const createShare = async (name, plan) => json(await send('POST', API, { name, plan }))
 
 // 가져오기 → 표 또는 null(없는 번호)
@@ -21,6 +21,12 @@ export async function saveShare(id, version, name, plan) {
   const res = await send('PUT', `${API}/${encodeURIComponent(id)}`, { version, name, plan })
   const body = await json(res)
   return res.status === 409 ? { conflict: true, sheet: body.sheet } : { sheet: body }
+}
+
+// 처음 공유한 사람이 지우기 → 모두에게서 없어진다. 이미 없으면(404) 지운 것으로 본다
+export async function deleteShare(id, ownerKey) {
+  const res = await fetch(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'X-Owner-Key': ownerKey } })
+  if (!res.ok && res.status !== 404) throw Object.assign(new Error(`공유 서버 ${res.status}`), { status: res.status })
 }
 
 // 실패 안내 문구: 503 = 배포 서버에 저장소가 아직 연결되지 않음, 응답이 없으면 인터넷·서버 문제

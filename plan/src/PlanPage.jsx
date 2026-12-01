@@ -4,14 +4,14 @@ import { Heading } from '@astryxdesign/core/Heading'
 import { TabList, Tab } from '@astryxdesign/core/TabList'
 import { AlertDialog } from '@astryxdesign/core/AlertDialog'
 import { todayISO } from './time.js'
-import { loadBook, saveBook, newSheet, openWithCountry } from './persist.js'
+import { loadBook, saveBook, newSheet, openWithCountry, dropShared } from './persist.js'
 import PlanSheet from './PlanSheet.jsx'
 import Tour from './Tour.jsx'
 import AiDialog from './AiDialog.jsx'
 import PackDialog from './PackDialog.jsx'
 import { clampText } from './packing.js'
 import AiPasteBar from './AiPasteBar.jsx'
-import { createShare, fetchShare, shareLink, shareIdFromHash, shareErrorText } from './share.js'
+import { createShare, fetchShare, deleteShare, shareLink, shareIdFromHash, shareErrorText } from './share.js'
 import { useShareSync } from './useShareSync.js'
 import { buildChatGptUrl, parsePlan, planToTable, AI_COUNTRIES } from './ai.js'
 import { CHATGPT_URL } from './config.js'
@@ -46,7 +46,13 @@ export default function PlanPage() {
   const bump = () => setRev((r) => r + 1)
 
   // 링크로 공유한 표 (PLANNING_v2.md 5장): 공유 중인 표는 고치면 서버에 저장하고, 몇 초마다 새 내용을 가져온다
-  const { adopt } = useShareSync({ book, setBook, onRemote: bump, toast })
+  // 처음 공유한 사람이 표를 지웠으면 내 탭에서도 뺀다
+  const onGone = (sid, name) => {
+    setBook((b) => dropShared(b, sid, todayISO()))
+    bump()
+    toast({ body: `공유한 사람이 '${name}' 표를 지웠어요`, uniqueID: 'share-gone' })
+  }
+  const { adopt } = useShareSync({ book, setBook, onRemote: bump, onGone, toast })
 
   // 공유 링크로 왔으면(#/plan/s/번호) 그 표를 탭으로 추가한다 (이미 있으면 그 탭으로)
   useEffect(() => {
@@ -78,7 +84,8 @@ export default function PlanPage() {
         const server = await createShare(active.name, active.plan)
         adopt(server)
         id = server.id
-        setBook((b) => ({ ...b, sheets: b.sheets.map((s) => (s.id === active.id ? { ...s, shareId: id, shareVersion: server.version } : s)) }))
+        // shareOwner: 처음 공유한 사람 표시(열쇠). 이 브라우저에만 저장되고, 이 표를 지우면 모두에게서 지워진다
+        setBook((b) => ({ ...b, sheets: b.sheets.map((s) => (s.id === active.id ? { ...s, shareId: id, shareVersion: server.version, shareOwner: server.ownerKey } : s)) }))
       }
       const link = shareLink(id)
       const copied = await navigator.clipboard?.writeText(link).then(() => true, () => false)
@@ -178,7 +185,16 @@ export default function PlanPage() {
 
   // [이 표 지우기]: 확인 창 뒤 지금 표를 지우고 옆 표로 (표가 하나뿐이면 지울 수 없다)
   const [isDeleteOpen, setDeleteOpen] = useState(false)
-  const deleteActive = () => {
+  // 처음 공유한 사람(shareOwner)이 지우면 서버에서도 지워 모두에게서 없어진다. 같이 쓰는 사람은 내 화면에서만
+  const deleteActive = async () => {
+    if (active.shareOwner) {
+      try {
+        await deleteShare(active.shareId, active.shareOwner)
+      } catch (err) {
+        setDeleteOpen(false)
+        return toast({ body: shareErrorText(err, '표를 지우지 못했어요'), uniqueID: 'share-delete' })
+      }
+    }
     setBook((b) => {
       const i = b.sheets.findIndex((s) => s.id === b.activeId)
       const sheets = b.sheets.filter((s) => s.id !== b.activeId)
@@ -263,7 +279,13 @@ export default function PlanPage() {
         isOpen={isDeleteOpen}
         onOpenChange={setDeleteOpen}
         title={`${active.name}을(를) 지울까요?`}
-        description={active.shareId ? '내 화면에서만 지워져요. 같이 쓰는 사람에게는 그대로 남아요.' : '이 표의 블록, 날짜, 메모가 모두 지워져요. 되돌릴 수 없어요.'}
+        description={
+          active.shareOwner
+            ? '내가 공유한 표예요. 지우면 같이 쓰는 모든 사람에게서도 지워져요. 되돌릴 수 없어요.'
+            : active.shareId
+              ? '내 화면에서만 지워져요. 같이 쓰는 사람에게는 그대로 남아요.'
+              : '이 표의 블록, 날짜, 메모가 모두 지워져요. 되돌릴 수 없어요.'
+        }
         actionLabel="지우기"
         onAction={deleteActive}
       />
