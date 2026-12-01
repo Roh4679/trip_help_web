@@ -10,8 +10,11 @@ const sample = {
     { id: 'b2', title: '박물관', color: 5, day: null, start: null, duration: 90 },
   ],
   packing: [{ id: 'p1', text: '여권', packed: true }, { id: 'p2', text: '충전기', packed: false }],
+  country: '392',
 }
 assert.deepEqual(checkPlan(sample), sample)
+const { country: _c, ...oldSave } = sample
+assert.equal(checkPlan(oldSave).country, null) // 나라가 없던 예전 저장
 assert.equal(checkPlan(null), null)
 assert.equal(checkPlan({ days: 3 }), null) // 날짜 없음
 

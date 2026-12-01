@@ -154,7 +154,7 @@ assert.deepEqual(parsePlan('죄송하지만 일정을 만들 수 없어요.'), {
 let n = 0
 const ids = () => `id${++n}`
 const colorOf = (name) => BLOCK_COLORS.findIndex((c) => c.name === name)
-const current = { startDate: '2026-11-13', days: 5, endHour: 25, memo: '메모', blocks: [], packing: [] }
+const current = { startDate: '2026-11-13', days: 5, endHour: 25, memo: '메모', blocks: [], packing: [], country: '392' }
 const sheets = [{ name: '표 1' }, { name: '표 2' }]
 
 // 요코하마 3일: 새 표 "표 3 (AI)", 날짜는 지금 표와 같게, 종류별 색, 이동은 연회색
@@ -164,7 +164,7 @@ assert.equal(t1.sheet.aiNote, true)
 assert.equal(t1.count, 17)
 assert.equal(t1.stored, 0)
 assert.equal(t1.extended, false)
-assert.deepEqual([t1.sheet.plan.startDate, t1.sheet.plan.days, t1.sheet.plan.memo], ['2026-11-13', 5, ''])
+assert.deepEqual([t1.sheet.plan.startDate, t1.sheet.plan.days, t1.sheet.plan.memo, t1.sheet.plan.country], ['2026-11-13', 5, '', '392']) // 나라도 지금 표와 같게
 const first = t1.sheet.plan.blocks[0]
 assert.deepEqual([first.title, first.day, first.start, first.duration, first.color], ['차이나타운 - 점심', 1, H(13), 60, colorOf('주황')])
 assert.equal(t1.sheet.plan.blocks.find((b) => b.title.includes('→')).color, colorOf('연회색'))

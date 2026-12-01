@@ -34,3 +34,18 @@ export function dayLabel(startDate, index) {
 export function todayISO(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
+
+// 날짜 범위 칸 ↔ 출발일 + 며칠 (저장은 출발일 + 며칠 그대로)
+// "2026-11-13" + 4일 → "2026-11-17" (마지막 날 = 출발일 + 며칠 − 1)
+export function lastDayISO(startDate, days) {
+  const [y, m, d] = startDate.split('-').map(Number)
+  return todayISO(new Date(y, m - 1, d + days - 1))
+}
+// "2026-11-13" ~ "2026-11-17" → 5일 (양 끝 포함)
+export function daysBetween(start, end) {
+  const t = (s) => {
+    const [y, m, d] = s.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  return Math.round((t(end) - t(start)) / 86400000) + 1
+}

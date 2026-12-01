@@ -154,7 +154,8 @@ export default function PlanPage() {
       {/* 표를 바꾸면 key가 바뀌어 그 표의 내용으로 새로 그린다 */}
       <PlanSheet key={active.id} initial={active.plan} name={active.name} onChange={updateActive} onAi={() => setAiOpen(true)} />
 
-      <AiDialog isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
+      {/* 표나 표의 나라가 바뀌면 창을 새로 그려 나라를 다시 미리 채운다 */}
+      <AiDialog key={`${active.id}-${active.plan.country}`} isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
 
       {isRenameOpen && (
         <PackDialog item={{ text: active.name }} title="표 이름 바꾸기" label="표 이름" placeholder="예: 오사카 여행" onSave={rename} onClose={() => setRenameOpen(false)} />
