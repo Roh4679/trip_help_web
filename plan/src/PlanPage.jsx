@@ -15,6 +15,7 @@ import { useShareSync } from './useShareSync.js'
 import { buildChatGptUrl, parsePlan, planToTable } from './ai.js'
 import { CHATGPT_URL } from './config.js'
 import { useToast } from '@astryxdesign/core/Toast'
+import { Share2 } from 'lucide-react'
 import { Icon } from '@astryxdesign/core/Icon'
 import './plan.css'
 import { COLOR, cardStyle } from '../../shared/tokens.js'
@@ -192,7 +193,8 @@ export default function PlanPage() {
       {/* 표 탭 (엑셀 시트처럼): 표 1, 표 2 … (길게 누르면 이름 바꾸기) + 새 일정표, 이 표 지우기 */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 16px 0' }}>
         <TabList value={book.activeId} onChange={select} role="tablist" aria-label="일정표 목록" size="sm">
-          {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.shareId ? `${s.name} · 공유` : s.name} {...longPress(s.id)} />)}
+          {/* 공유 중인 표는 이름 앞에 공유 아이콘 (표 오른쪽 위 공유 버튼과 같은 모양) */}
+          {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.name} icon={s.shareId ? <Share2 size={14} aria-label="공유 중" /> : undefined} {...longPress(s.id)} />)}
         </TabList>
         <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
         <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
