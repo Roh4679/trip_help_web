@@ -87,9 +87,7 @@ export default function AiDialog({ isOpen, plan, onAsk, onClose }) {
               <Button label={`${josa(check.country.name, '으로', '로')} 바꾸기`} size="sm" variant="secondary" onClick={() => setCountry(toItem(check.country))} />
             </p>
           )}
-          {check?.status === 'unknown' && (
-            <Text type="supporting" style={{ fontSize: 13 }}>목록에 없는 도시예요. 나라와 맞는지 확인해 주세요</Text>
-          )}
+          {/* 목록에 없는 도시는 아무 안내 없이 그대로 쓴다 (사용자 요청, 2026-12-01) */}
         </fieldset>
 
         {/* 2. 하고 싶은 것 (최대 5개, 안 고르면 골고루) */}
