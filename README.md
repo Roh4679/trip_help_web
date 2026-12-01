@@ -6,7 +6,7 @@
 - 화면: React 19 + Vite, 지도 d3-geo, UI Astryx
 - 서버: **Node.js (Express)** — 링크로 공유한 일정표 저장 (`server/`)
 
-## 실행 (Node.js 20 이상)
+## 실행 (Node.js 20.11 이상)
 
 ```bash
 npm install
