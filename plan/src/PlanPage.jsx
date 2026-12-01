@@ -7,6 +7,8 @@ import { todayISO } from './time.js'
 import { loadBook, saveBook, newSheet } from './persist.js'
 import PlanSheet from './PlanSheet.jsx'
 import AiDialog from './AiDialog.jsx'
+import PackDialog from './PackDialog.jsx'
+import { clampText } from './packing.js'
 import AiPasteBar from './AiPasteBar.jsx'
 import { buildChatGptUrl, parsePlan, planToTable } from './ai.js'
 import { CHATGPT_URL } from './config.js'
@@ -86,6 +88,13 @@ export default function PlanPage() {
   const closeAiNote = () => setBook((b) => ({ ...b, sheets: b.sheets.map((x) => (x.id === b.activeId ? { ...x, aiNote: false } : x)) }))
   const skipped = aiSkipped?.sheetId === active.id ? aiSkipped.lines : []
 
+  // [이름 바꾸기]: 1~20자 (준비물 창을 같이 쓴다)
+  const [isRenameOpen, setRenameOpen] = useState(false)
+  const rename = (name) => {
+    setBook((b) => ({ ...b, sheets: b.sheets.map((x) => (x.id === b.activeId ? { ...x, name: clampText(name.trim()) } : x)) }))
+    setRenameOpen(false)
+  }
+
   // [이 표 지우기]: 확인 창 뒤 지금 표를 지우고 옆 표로 (표가 하나뿐이면 지울 수 없다)
   const [isDeleteOpen, setDeleteOpen] = useState(false)
   const deleteActive = () => {
@@ -115,6 +124,7 @@ export default function PlanPage() {
         </TabList>
         <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
         <Button label="AI로 일정 짜기" variant="secondary" size="sm" onClick={() => setAiOpen(true)} />
+        <Button label="이름 바꾸기" variant="ghost" size="sm" onClick={() => setRenameOpen(true)} />
         <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
         <p style={{ margin: 0, flexBasis: '100%', fontSize: 12, color: COLOR.textSub }}>
           자동으로 이 브라우저에 저장돼요. 다른 브라우저·기기에서는 안 보이고, 브라우저 데이터(캐시·쿠키)를 지우면 사라져요.
@@ -146,6 +156,10 @@ export default function PlanPage() {
       <PlanSheet key={active.id} initial={active.plan} name={active.name} onChange={updateActive} />
 
       <AiDialog isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
+
+      {isRenameOpen && (
+        <PackDialog item={{ text: active.name }} title="표 이름 바꾸기" label="표 이름" placeholder="예: 오사카 여행" onSave={rename} onClose={() => setRenameOpen(false)} />
+      )}
 
       <AlertDialog
         isOpen={isDeleteOpen}
