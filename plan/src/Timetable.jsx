@@ -24,7 +24,7 @@ export default function Timetable({ startDate, days, endHour, blocks, look = () 
   const rows = slots(endHour)
   const height = rows.length * ROW_PX
   return (
-    <div className="plan-table-wrap">
+    <div className="plan-table-wrap" data-tour="table">
       <div style={{ display: 'grid', gridTemplateColumns: `${TIME_COL}px repeat(${days}, minmax(${DAY_COL}px, 1fr))`, minWidth: TIME_COL + days * DAY_COL }}>
         {/* 머리글: 1일차 / 4월 8일 (수) */}
         <div className="plan-head" />

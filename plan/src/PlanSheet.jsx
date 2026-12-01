@@ -154,6 +154,7 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
       <div className="plan-top">
         <div className="plan-top-row">
           {/* 날짜 칸만 한국어로: "2026년 11월 13일" (기본은 영어 "November 13, 2026") */}
+          <span data-tour="dates" style={{ display: 'inline-flex' }}>
           <InternationalizationProvider locale="ko-KR" messages={{ 'ko-KR': koKR }}>
             <DateRangeInput
               label={`여행 날짜 (${days}일)`}
@@ -163,12 +164,19 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
               width={260}
             />
           </InternationalizationProvider>
-          <CountryPicker value={country} onChange={pickCountry} width={140} />
+          </span>
+          <span data-tour="country" style={{ display: 'inline-flex' }}>
+            <CountryPicker value={country} onChange={pickCountry} width={140} />
+          </span>
           <span style={{ flex: 1 }} />
           {/* 아이콘 두 개는 서로 붙여서 (줄의 다른 칸 간격 12px보다 좁게) */}
           <span style={{ display: 'flex', gap: 2 }}>
+          <span data-tour="png" style={{ display: 'inline-flex' }}>
           <IconButton label="PNG로 저장" tooltip="PNG로 저장" icon={<Download size={16} />} variant="ghost" size="sm" onClick={() => downloadPlanPng({ startDate, days, endHour, memo, blocks, packing }, name)} />
+          </span>
+          <span data-tour="share" style={{ display: 'inline-flex' }}>
           <IconButton label={isShared ? '공유 링크 복사' : '공유 링크 만들기'} tooltip={isShared ? '공유 링크 복사' : '공유 링크 만들기'} icon={<Share2 size={16} />} variant="ghost" size="sm" onClick={onShare} />
+          </span>
           </span>
         </div>
       </div>
@@ -176,7 +184,9 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
       <div className="plan-body">
         {/* 왼쪽: [AI로 일정 짜기], 그 아래 블록 보관함 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-          <Button label="AI로 일정 짜기" variant="secondary" width="100%" onClick={onAi} />
+          <div data-tour="ai">
+            <Button label="AI로 일정 짜기" variant="secondary" width="100%" onClick={onAi} />
+          </div>
           <Storage blocks={blocks} onNew={() => openEditor(null)} onEdit={openEditor} onDragStart={startDrag} isDropTarget={drag?.target?.kind === 'storage'} />
         </div>
         <Timetable
@@ -192,7 +202,7 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
         />
         {/* 오른쪽: 메모, 그 아래 준비물 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <aside className="plan-box">
+          <aside className="plan-box" data-tour="memo">
             <TextArea label="메모" placeholder="예약 번호, 숙소 등 자유롭게" value={memo} onChange={setMemo} rows={10} />
           </aside>
           <PackingList

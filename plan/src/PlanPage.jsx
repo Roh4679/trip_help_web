@@ -6,6 +6,7 @@ import { AlertDialog } from '@astryxdesign/core/AlertDialog'
 import { todayISO } from './time.js'
 import { loadBook, saveBook, newSheet, openWithCountry } from './persist.js'
 import PlanSheet from './PlanSheet.jsx'
+import Tour from './Tour.jsx'
 import AiDialog from './AiDialog.jsx'
 import PackDialog from './PackDialog.jsx'
 import { clampText } from './packing.js'
@@ -172,6 +173,9 @@ export default function PlanPage() {
     setRenaming(null)
   }
 
+  // 사용 방법 안내 (제목 옆 [?])
+  const [isTourOpen, setTourOpen] = useState(false)
+
   // [이 표 지우기]: 확인 창 뒤 지금 표를 지우고 옆 표로 (표가 하나뿐이면 지울 수 없다)
   const [isDeleteOpen, setDeleteOpen] = useState(false)
   const deleteActive = () => {
@@ -190,18 +194,36 @@ export default function PlanPage() {
         <AppBrand />
         <ToolbarDivider />
         <Heading level={1} style={{ fontSize: 17, margin: '0 4px' }}>일정표 짜기</Heading>
+        {/* 사용 방법 안내: 회색 동그라미 [?] */}
+        <button
+          type="button"
+          aria-label="사용 방법 보기"
+          title="사용 방법"
+          onClick={() => setTourOpen(true)}
+          style={{ width: 22, height: 22, borderRadius: '50%', border: 'none', background: COLOR.borderStrong, color: COLOR.surface, fontWeight: 700, fontSize: 13, lineHeight: '22px', padding: 0, cursor: 'pointer' }}
+        >
+          ?
+        </button>
         <span style={{ flex: 1 }} />
-        <Button label="← 지도로" href="#/" variant="secondary" size="sm" />
+        <span data-tour="to-map" style={{ display: 'inline-flex' }}>
+          <Button label="← 지도로" href="#/" variant="secondary" size="sm" />
+        </span>
       </header>
 
       {/* 표 탭 (엑셀 시트처럼): 표 1, 표 2 … (길게 누르면 이름 바꾸기) + 새 일정표, 이 표 지우기 */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 16px 0' }}>
+        <div data-tour="tabs" style={{ display: 'inline-flex', minWidth: 0, maxWidth: '100%' }}>
         <TabList value={book.activeId} onChange={select} role="tablist" aria-label="일정표 목록" size="sm">
           {/* 공유 중인 표는 이름 앞에 '같이 쓰는 표' 아이콘(사람 두 명). 표 오른쪽 위 공유 버튼(Share2)과는 다른 모양 */}
           {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.name} icon={s.shareId ? <Users size={14} aria-label="공유 중" /> : undefined} {...longPress(s.id)} />)}
         </TabList>
-        <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
-        <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
+        </div>
+        <span data-tour="new-sheet" style={{ display: 'inline-flex' }}>
+          <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
+        </span>
+        <span data-tour="delete-sheet" style={{ display: 'inline-flex' }}>
+          <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
+        </span>
       </div>
 
       {aiBar && <AiPasteBar state={aiBar} onPaste={pasteAi} onClose={() => setAiBar(null)} />}
@@ -234,6 +256,8 @@ export default function PlanPage() {
       {renamingSheet && (
         <PackDialog item={{ text: renamingSheet.name }} title="표 이름 바꾸기" label="표 이름" placeholder="예: 오사카 여행" onSave={rename} onClose={() => setRenaming(null)} />
       )}
+
+      {isTourOpen && <Tour onClose={() => setTourOpen(false)} />}
 
       <AlertDialog
         isOpen={isDeleteOpen}

@@ -50,7 +50,7 @@ export default function PackingList({ items, onAdd, onEdit, onDelete, onToggle, 
   const dragged = drag && items.find((it) => it.id === drag.id)
 
   return (
-    <section className="plan-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <section className="plan-box" data-tour="packing" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <b>준비물</b>
         <Button label="+ 준비물" variant="secondary" size="sm" onClick={onAdd} />

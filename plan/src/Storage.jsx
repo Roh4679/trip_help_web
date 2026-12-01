@@ -10,6 +10,7 @@ export default function Storage({ blocks, onNew, onEdit, onDragStart, isDropTarg
   return (
     <aside
       data-plan-storage
+      data-tour="storage"
       className="plan-box"
       style={{ display: 'flex', flexDirection: 'column', gap: 8, outline: isDropTarget ? `2px dashed ${COLOR.primary}` : 'none', outlineOffset: -2 }}
     >
