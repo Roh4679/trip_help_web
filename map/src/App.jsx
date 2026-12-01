@@ -21,7 +21,8 @@ const GAP = 12
 const scrollBody = { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', overflowWrap: 'anywhere', padding: 20 }
 
 // links: 왼쪽 위에 더 붙일 다른 화면 버튼 [{ label, href }]. 입구(main.jsx)가 넘겨준다 (여행 계획 등). map은 그 화면을 모른다
-export default function App({ links = [] }) {
+// planHref(나라 key): 나라 상세 창 오른쪽 아래 [계획 짜기]가 갈 주소. 없으면 버튼도 없다
+export default function App({ links = [], planHref }) {
   const [selected, setSelected] = useState(null)
   const [results, setResults] = useState(null)
   const [isPanelOpen, setPanelOpen] = useState(false)
@@ -151,6 +152,12 @@ export default function App({ links = [] }) {
         <div key={selected?.iso2} style={scrollBody}>
           {selected && <CountryDetail key={selected.iso2} country={selected} />}
         </div>
+        {/* 오른쪽 아래 [계획 짜기]: 이 나라로 일정표 짜기 (상세 창은 정보가 있는 나라만 열린다) */}
+        {selected && planHref && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 20px', borderTop: `1px solid ${COLOR.border}` }}>
+            <Button label="계획 짜기" variant="primary" href={planHref(selected.id ?? selected.iso2)} onClick={() => setSelected(null)} />
+          </div>
+        )}
       </Dialog>
     </div>
   )

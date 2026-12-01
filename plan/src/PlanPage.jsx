@@ -4,7 +4,7 @@ import { Heading } from '@astryxdesign/core/Heading'
 import { TabList, Tab } from '@astryxdesign/core/TabList'
 import { AlertDialog } from '@astryxdesign/core/AlertDialog'
 import { todayISO } from './time.js'
-import { loadBook, saveBook, newSheet } from './persist.js'
+import { loadBook, saveBook, newSheet, openWithCountry } from './persist.js'
 import PlanSheet from './PlanSheet.jsx'
 import AiDialog from './AiDialog.jsx'
 import PackDialog from './PackDialog.jsx'
@@ -21,9 +21,15 @@ import AppBrand, { ToolbarDivider } from '../../shared/AppBrand.jsx'
 // 일정표 짜기 (plan) — 지도와 따로 쓰는 전체 화면. 기획은 PLANNING_plan.md
 // map 코드를 가져다 쓸 수는 있지만, map이 plan을 가져다 쓰지는 않는다 (plan을 떼어 내도 map은 그대로 동작)
 // 엑셀 시트처럼 표를 여러 개 두고 탭으로 오간다. [+ 새 일정표]는 지우지 않고 '표 N'을 새로 만든다
+const countryFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('country')
+
 export default function PlanPage() {
   // 처음 열 때 브라우저에 저장된 표들을 불러온다 (없으면 빈 '표 1')
-  const [book, setBook] = useState(() => loadBook(window.localStorage, todayISO()))
+  // 지도의 [계획 짜기]로 왔으면(#/plan?country=…) 그 나라를 표에 넣는다
+  const [book, setBook] = useState(() => openWithCountry(loadBook(window.localStorage, todayISO()), countryFromHash(), todayISO()))
+  useEffect(() => {
+    if (countryFromHash()) window.history.replaceState(null, '', '#/plan') // 새로고침해도 다시 만들지 않게
+  }, [])
   const active = book.sheets.find((s) => s.id === book.activeId)
 
   // 바뀔 때마다 자동 저장 (표 목록, 지금 보는 표, 각 표의 블록·날짜·메모)

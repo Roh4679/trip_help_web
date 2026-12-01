@@ -50,6 +50,17 @@ export function newSheet(sheets, startDate, id = crypto.randomUUID()) {
   return { id, name: nextSheetName(sheets), plan: emptyPlan(startDate) }
 }
 
+// 지도에서 [계획 짜기]로 왔을 때 (PLANNING_v2.md 4장): 지금 표가 비어 있으면(블록·나라 없음) 그 표에 나라를 넣고, 아니면 새 표를 만들어 넣는다
+export function openWithCountry(book, country, startDate, id = crypto.randomUUID()) {
+  if (!country) return book
+  const active = book.sheets.find((s) => s.id === book.activeId)
+  if (active && !active.plan.blocks.length && !active.plan.country) {
+    return { ...book, sheets: book.sheets.map((s) => (s === active ? { ...s, plan: { ...s.plan, country } } : s)) }
+  }
+  const sheet = newSheet(book.sheets, startDate, id)
+  return { sheets: [...book.sheets, { ...sheet, plan: { ...sheet.plan, country } }], activeId: sheet.id }
+}
+
 // 저장된 글자 → 표 묶음. 깨진 표는 버리고, 하나도 없으면 null
 export function parseBook(raw) {
   const b = parse(raw)
