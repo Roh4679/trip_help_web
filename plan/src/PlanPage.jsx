@@ -10,6 +10,8 @@ import AiDialog from './AiDialog.jsx'
 import PackDialog from './PackDialog.jsx'
 import { clampText } from './packing.js'
 import AiPasteBar from './AiPasteBar.jsx'
+import { createShare, fetchShare, shareLink, shareIdFromHash } from './share.js'
+import { useShareSync } from './useShareSync.js'
 import { buildChatGptUrl, parsePlan, planToTable } from './ai.js'
 import { CHATGPT_URL } from './config.js'
 import { useToast } from '@astryxdesign/core/Toast'
@@ -31,6 +33,58 @@ export default function PlanPage() {
     if (countryFromHash()) window.history.replaceState(null, '', '#/plan') // 새로고침해도 다시 만들지 않게
   }, [])
   const active = book.sheets.find((s) => s.id === book.activeId)
+  const toast = useToast()
+
+  // 표 화면을 새로 그리는 번호: 다른 사람이 고친 내용을 받으면 올린다 (표 화면은 처음 받은 내용으로 그려지므로)
+  const [rev, setRev] = useState(0)
+  const bump = () => setRev((r) => r + 1)
+
+  // 링크로 공유한 표 (PLANNING_v2.md 5장): 공유 중인 표는 고치면 서버에 저장하고, 몇 초마다 새 내용을 가져온다
+  const { adopt } = useShareSync({ book, setBook, onRemote: bump, toast })
+
+  // 공유 링크로 왔으면(#/plan/s/번호) 그 표를 탭으로 추가한다 (이미 있으면 그 탭으로)
+  useEffect(() => {
+    const id = shareIdFromHash(window.location.hash)
+    if (!id) return
+    window.history.replaceState(null, '', '#/plan')
+    fetchShare(id)
+      .then((server) => {
+        if (!server) return toast({ body: '공유된 표를 찾지 못했어요. 링크를 확인해 주세요', uniqueID: 'share-open' })
+        adopt(server)
+        setBook((b) => {
+          const have = b.sheets.find((s) => s.shareId === id)
+          if (have) return { ...b, activeId: have.id }
+          const sheet = { id: crypto.randomUUID(), name: server.name, plan: server.plan, shareId: id, shareVersion: server.version }
+          return { sheets: [...b.sheets, sheet], activeId: sheet.id }
+        })
+        bump()
+        toast({ body: `공유된 표 '${server.name}'을(를) 열었어요. 고치면 같이 쓰는 사람에게도 반영돼요`, uniqueID: 'share-open' })
+      })
+      .catch(() => toast({ body: '공유된 표를 불러오지 못했어요. 인터넷 연결을 확인해 주세요', uniqueID: 'share-open' }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 열 때 한 번
+  }, [])
+
+  // [공유 링크]: 처음이면 서버에 올리고, 링크를 복사한다
+  const shareActive = async () => {
+    try {
+      let id = active.shareId
+      if (!id) {
+        const server = await createShare(active.name, active.plan)
+        adopt(server)
+        id = server.id
+        setBook((b) => ({ ...b, sheets: b.sheets.map((s) => (s.id === active.id ? { ...s, shareId: id, shareVersion: server.version } : s)) }))
+      }
+      const link = shareLink(id)
+      const copied = await navigator.clipboard?.writeText(link).then(() => true, () => false)
+      toast({
+        body: copied ? '링크를 복사했어요. 링크를 아는 사람은 누구나 이 표를 보고 고칠 수 있어요' : `이 링크를 보내 주세요: ${link}`,
+        autoHideDuration: 8000,
+        uniqueID: 'share-link',
+      })
+    } catch {
+      toast({ body: '공유 링크를 만들지 못했어요. 인터넷 연결을 확인해 주세요', uniqueID: 'share-link' })
+    }
+  }
 
   // 바뀔 때마다 자동 저장 (표 목록, 지금 보는 표, 각 표의 블록·날짜·메모)
   useEffect(() => {
@@ -46,7 +100,6 @@ export default function PlanPage() {
     })
 
   // [AI로 일정 짜기] (PLANNING_AI.md): 선택 창 → 질문 복사 + ChatGPT 창 → [ChatGPT 답 붙여넣기] → 새 표
-  const toast = useToast()
   const [isAiOpen, setAiOpen] = useState(false)
   const [aiBar, setAiBar] = useState(null) // null이면 붙여넣기 줄 숨김, { blocked, long }이면 보임
   const [aiSkipped, setAiSkipped] = useState(null) // 방금 만든 AI 표의 못 읽은 줄 { sheetId, lines } (저장 안 함)
@@ -126,13 +179,16 @@ export default function PlanPage() {
       {/* 표 탭 (엑셀 시트처럼): 표 1, 표 2 … + 새 일정표, 이 표 지우기 */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 16px 0' }}>
         <TabList value={book.activeId} onChange={select} role="tablist" aria-label="일정표 목록" size="sm">
-          {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.name} />)}
+          {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.shareId ? `${s.name} · 공유` : s.name} />)}
         </TabList>
         <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
+        <Button label={active.shareId ? '공유 링크 복사' : '공유 링크'} variant="secondary" size="sm" onClick={shareActive} />
         <Button label="이름 바꾸기" variant="ghost" size="sm" onClick={() => setRenameOpen(true)} />
         <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
         <p style={{ margin: 0, flexBasis: '100%', fontSize: 12, color: COLOR.textSub }}>
-          자동으로 이 브라우저에 저장돼요. 다른 브라우저·기기에서는 안 보이고, 브라우저 데이터(캐시·쿠키)를 지우면 사라져요.
+          {active.shareId
+            ? '공유 중인 표예요. 고치면 같이 쓰는 사람에게도 몇 초 안에 반영돼요.'
+            : '자동으로 이 브라우저에 저장돼요. 다른 브라우저·기기에서는 안 보이고, 브라우저 데이터(캐시·쿠키)를 지우면 사라져요.'}
         </p>
       </div>
 
@@ -157,8 +213,8 @@ export default function PlanPage() {
         </div>
       )}
 
-      {/* 표를 바꾸면 key가 바뀌어 그 표의 내용으로 새로 그린다 */}
-      <PlanSheet key={active.id} initial={active.plan} name={active.name} onChange={updateActive} onAi={() => setAiOpen(true)} />
+      {/* 표를 바꾸거나 다른 사람이 고친 내용을 받으면 key가 바뀌어 그 내용으로 새로 그린다 */}
+      <PlanSheet key={`${active.id}-${rev}`} initial={active.plan} name={active.name} onChange={updateActive} onAi={() => setAiOpen(true)} />
 
       {/* 표나 표의 나라가 바뀌면 창을 새로 그려 나라를 다시 미리 채운다 */}
       <AiDialog key={`${active.id}-${active.plan.country}`} isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
@@ -171,7 +227,7 @@ export default function PlanPage() {
         isOpen={isDeleteOpen}
         onOpenChange={setDeleteOpen}
         title={`${active.name}을(를) 지울까요?`}
-        description="이 표의 블록, 날짜, 메모가 모두 지워져요. 되돌릴 수 없어요."
+        description={active.shareId ? '내 화면에서만 지워져요. 같이 쓰는 사람에게는 그대로 남아요.' : '이 표의 블록, 날짜, 메모가 모두 지워져요. 되돌릴 수 없어요.'}
         actionLabel="지우기"
         onAction={deleteActive}
       />
