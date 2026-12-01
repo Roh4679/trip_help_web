@@ -83,4 +83,6 @@ assert.deepEqual([b2.sheets.length, b2.activeId, b2.sheets[1].name, b2.sheets[1]
 const withBlock = { sheets: [{ id: 'a', name: '표 1', plan: { ...emptyPlan('2026-12-01'), blocks: sample.blocks } }], activeId: 'a' }
 assert.equal(openWithCountry(withBlock, '392', '2026-12-01', 'n').sheets.length, 2) // 블록이 있음 → 새 표
 assert.equal(openWithCountry(emptyBook, null, '2026-12-01'), emptyBook) // 나라 없이 왔으면 그대로
+assert.deepEqual(openWithCountry(emptyBook, '392', '2026-12-01', 'n', ['동전 지갑']).sheets[0].plan.packing.map((it) => it.text), ['동전 지갑']) // 물품을 준비물에
+assert.deepEqual(openWithCountry(b1, '764', '2026-12-01', 'n', ['선크림']).sheets[1].plan.packing.map((it) => it.text), ['선크림']) // 새 표에도
 console.log('ok')

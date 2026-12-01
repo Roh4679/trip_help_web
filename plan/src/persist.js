@@ -1,7 +1,7 @@
 // 일정표 자동 저장 (PLANNING_plan.md 3.8, 4장). 브라우저 localStorage에 표 여러 개(엑셀 시트처럼)를 한 묶음으로 저장한다
 // 표 하나: { startDate, days, endHour, memo, blocks, packing, country } — packing은 준비물 [{ id, text, packed }], country는 나라 key 또는 null / 묶음: { sheets: [{ id, name, plan }], activeId }
 import { DEFAULT_DAYS, DEFAULT_END_HOUR, MAX_DAYS, MAX_END_HOUR, BLOCK_COLORS, SLOT_MIN } from './config.js'
-import { clampText } from './packing.js'
+import { clampText, addCountryItems } from './packing.js'
 
 export const BOOK_KEY = 'trip-planner-book'
 export const OLD_KEY = 'trip-planner' // 표가 하나뿐이던 때의 저장 위치. 있으면 '표 1'로 옮겨 온다
@@ -51,14 +51,15 @@ export function newSheet(sheets, startDate, id = crypto.randomUUID()) {
 }
 
 // 지도에서 [계획 짜기]로 왔을 때 (PLANNING_v2.md 4장): 지금 표가 비어 있으면(블록·나라 없음) 그 표에 나라를 넣고, 아니면 새 표를 만들어 넣는다
-export function openWithCountry(book, country, startDate, id = crypto.randomUUID()) {
+// items: 그 나라의 가져가면 좋을 물품 → 준비물에 채운다
+export function openWithCountry(book, country, startDate, id = crypto.randomUUID(), items = []) {
   if (!country) return book
   const active = book.sheets.find((s) => s.id === book.activeId)
   if (active && !active.plan.blocks.length && !active.plan.country) {
-    return { ...book, sheets: book.sheets.map((s) => (s === active ? { ...s, plan: { ...s.plan, country } } : s)) }
+    return { ...book, sheets: book.sheets.map((s) => (s === active ? { ...s, plan: { ...s.plan, country, packing: addCountryItems(s.plan.packing, items) } } : s)) }
   }
   const sheet = newSheet(book.sheets, startDate, id)
-  return { sheets: [...book.sheets, { ...sheet, plan: { ...sheet.plan, country } }], activeId: sheet.id }
+  return { sheets: [...book.sheets, { ...sheet, plan: { ...sheet.plan, country, packing: addCountryItems([], items) } }], activeId: sheet.id }
 }
 
 // 저장된 글자 → 표 묶음. 깨진 표는 버리고, 하나도 없으면 null

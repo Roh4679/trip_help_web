@@ -11,7 +11,7 @@ export const AI_COUNTRIES = countries
   .filter((c) => !c.risk?.blocked)
   .map((c) => {
     const key = c.id ?? c.iso2
-    return { key, name: c.name, cities: citiesOf({ id: key, name: c.name, data: c }) }
+    return { key, name: c.name, cities: citiesOf({ id: key, name: c.name, data: c }), items: c.items ?? [] } // items: 가져가면 좋을 물품 (준비물 자동 채우기)
   })
 
 const norm = (s) => s.replace(/\s+/g, '').toLowerCase()

@@ -48,3 +48,15 @@ export function dropIndex(rects, x, y) {
   }
   return rects.length
 }
+
+// 나라의 '가져가면 좋을 물품'(countries.json items) → 준비물에 없는 것만 끝에 추가 (PLANNING_v2.md 3장)
+// 20자를 넘으면 괄호 설명을 빼고 넣는다: "얇은 긴팔 겉옷(실내 냉방, 사원 방문용)" → "얇은 긴팔 겉옷"
+export function packText(item) {
+  const t = item.trim()
+  return clampText(charCount(t) > PACK_MAX_LEN ? t.replace(/\s*\([^)]*\)/g, '').trim() : t)
+}
+export function addCountryItems(items, countryItems = [], makeId = () => crypto.randomUUID()) {
+  const have = new Set(items.map((it) => it.text))
+  const add = [...new Set(countryItems.map(packText))].filter((t) => t && !have.has(t))
+  return add.length ? [...items, ...add.map((text) => ({ id: makeId(), text, packed: false }))] : items
+}

@@ -1,6 +1,6 @@
 // 실행: node plan/src/packing.test.js — 준비물 추가·고치기·삭제·순서 바꾸기·챙김
 import assert from 'node:assert/strict'
-import { charCount, clampText, addItem, renameItem, removeItem, toggleItem, moveItem, dropIndex } from './packing.js'
+import { charCount, clampText, addItem, renameItem, removeItem, toggleItem, moveItem, dropIndex, packText, addCountryItems } from './packing.js'
 import { PACK_MAX_LEN } from './config.js'
 
 // 글자 수: 한글·이모지도 한 글자
@@ -47,4 +47,14 @@ assert.equal(dropIndex(rects, 5, 55), 2) // 아랫줄 첫 블록 왼쪽
 assert.equal(dropIndex(rects, 200, 55), 3) // 맨 끝
 assert.equal(dropIndex(rects, 200, 35), 2) // 줄 사이 틈은 아랫줄 앞
 assert.equal(dropIndex([], 0, 0), 0)
+// 나라 물품 → 준비물: 없는 것만 추가, 20자 넘으면 괄호 설명을 뺀다
+assert.equal(packText('동전 지갑(유료 화장실용)'), '동전 지갑(유료 화장실용)') // 20자 안이면 그대로
+assert.equal(packText('얇은 긴팔 겉옷(실내 냉방, 사원 방문용)'), '얇은 긴팔 겉옷')
+let k = 0
+const mk = () => `c${++k}`
+const have = [{ id: 'a', text: '선크림', packed: true }]
+const filled = addCountryItems(have, ['모기 기피제', '선크림', '얇은 긴팔 겉옷(실내 냉방, 사원 방문용)'], mk)
+assert.deepEqual(filled.map((it) => [it.text, it.packed]), [['선크림', true], ['모기 기피제', false], ['얇은 긴팔 겉옷', false]])
+assert.equal(addCountryItems(filled, ['선크림', '모기 기피제'], mk), filled) // 더 넣을 게 없으면 그대로
+assert.deepEqual(addCountryItems([], undefined, mk), [])
 console.log('ok')

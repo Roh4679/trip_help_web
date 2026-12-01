@@ -12,7 +12,7 @@ import { clampText } from './packing.js'
 import AiPasteBar from './AiPasteBar.jsx'
 import { createShare, fetchShare, shareLink, shareIdFromHash, shareErrorText } from './share.js'
 import { useShareSync } from './useShareSync.js'
-import { buildChatGptUrl, parsePlan, planToTable } from './ai.js'
+import { buildChatGptUrl, parsePlan, planToTable, AI_COUNTRIES } from './ai.js'
 import { CHATGPT_URL } from './config.js'
 import { useToast } from '@astryxdesign/core/Toast'
 import { Users } from 'lucide-react'
@@ -29,7 +29,11 @@ const countryFromHash = () => new URLSearchParams(window.location.hash.split('?'
 export default function PlanPage() {
   // 처음 열 때 브라우저에 저장된 표들을 불러온다 (없으면 빈 '표 1')
   // 지도의 [계획 짜기]로 왔으면(#/plan?country=…) 그 나라를 표에 넣는다
-  const [book, setBook] = useState(() => openWithCountry(loadBook(window.localStorage, todayISO()), countryFromHash(), todayISO()))
+  const [book, setBook] = useState(() => {
+    const key = countryFromHash()
+    const items = AI_COUNTRIES.find((c) => c.key === key)?.items
+    return openWithCountry(loadBook(window.localStorage, todayISO()), key, todayISO(), undefined, items)
+  })
   useEffect(() => {
     if (countryFromHash()) window.history.replaceState(null, '', '#/plan') // 새로고침해도 다시 만들지 않게
   }, [])

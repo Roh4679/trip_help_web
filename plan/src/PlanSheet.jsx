@@ -20,7 +20,7 @@ import PackingList from './PackingList.jsx'
 import PackDialog from './PackDialog.jsx'
 import CountryPicker from './CountryPicker.jsx'
 import { lastDayISO, daysBetween } from './time.js'
-import { addItem, renameItem, removeItem, toggleItem, moveItem } from './packing.js'
+import { addItem, renameItem, removeItem, toggleItem, moveItem, addCountryItems } from './packing.js'
 
 const GHOST_WIDTH = 140 // 끄는 동안 커서를 따라다니는 블록 너비 (px)
 
@@ -134,6 +134,16 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
     setDays(n)
   }
 
+  // 나라를 고르면 그 나라의 '가져가면 좋을 물품'을 준비물에 채운다 (이미 있는 것은 건너뜀)
+  const pickCountry = (c) => {
+    setCountry(c?.key ?? null)
+    if (!c) return
+    const next = addCountryItems(packing, c.items)
+    if (next === packing) return
+    setPacking(next)
+    toast({ body: `${c.name}에 가져가면 좋을 물품 ${next.length - packing.length}개를 준비물에 넣었어요`, uniqueID: 'pack-country' })
+  }
+
   const dragged = drag && blocks.find((b) => b.id === drag.id)
 
   return (
@@ -153,7 +163,7 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
               width={260}
             />
           </InternationalizationProvider>
-          <CountryPicker value={country} onChange={(c) => setCountry(c?.key ?? null)} width={140} />
+          <CountryPicker value={country} onChange={pickCountry} width={140} />
           <span style={{ flex: 1 }} />
           {/* 아이콘 두 개는 서로 붙여서 (줄의 다른 칸 간격 12px보다 좁게) */}
           <span style={{ display: 'flex', gap: 2 }}>
