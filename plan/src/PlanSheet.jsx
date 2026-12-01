@@ -156,13 +156,13 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi, onShar
 
       <div className="plan-body">
         {/* 왼쪽: [AI로 일정 짜기], 그 아래 블록 보관함 */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+        <div className="plan-left" style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
           <Button label="AI로 일정 짜기" variant="secondary" width="100%" onClick={onAi} />
           <Storage blocks={blocks} onNew={() => openEditor(null)} onEdit={openEditor} onDragStart={startDrag} isDropTarget={drag?.target?.kind === 'storage'} />
         </div>
         {/* 표 오른쪽 위: PNG 저장(다운로드), 공유 링크 아이콘 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
+          <div className="plan-actions" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4 }}>
             <IconButton label="PNG로 저장" tooltip="PNG로 저장" icon={<Download size={16} />} variant="ghost" size="sm" onClick={() => downloadPlanPng({ startDate, days, endHour, memo, blocks, packing }, name)} />
             <IconButton label={isShared ? '공유 링크 복사' : '공유 링크 만들기'} tooltip={isShared ? '공유 링크 복사' : '공유 링크 만들기'} icon={<Share2 size={16} />} variant="ghost" size="sm" onClick={onShare} />
           </div>
