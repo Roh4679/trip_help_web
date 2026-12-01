@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
 import { TabList, Tab } from '@astryxdesign/core/TabList'
@@ -147,11 +147,24 @@ export default function PlanPage() {
   const closeAiNote = () => setBook((b) => ({ ...b, sheets: b.sheets.map((x) => (x.id === b.activeId ? { ...x, aiNote: false } : x)) }))
   const skipped = aiSkipped?.sheetId === active.id ? aiSkipped.lines : []
 
-  // [이름 바꾸기]: 1~20자 (준비물 창을 같이 쓴다)
-  const [isRenameOpen, setRenameOpen] = useState(false)
+  // 표 이름 바꾸기: 탭을 길게(0.5초) 누르면 창이 열린다. 1~20자 (준비물 창을 같이 쓴다)
+  const [renaming, setRenaming] = useState(null) // 이름을 바꿀 표 id
+  const pressTimer = useRef(null)
+  const cancelPress = () => clearTimeout(pressTimer.current)
+  const longPress = (id) => ({
+    onPointerDown: () => {
+      cancelPress()
+      pressTimer.current = setTimeout(() => setRenaming(id), 500)
+    },
+    onPointerUp: cancelPress,
+    onPointerLeave: cancelPress,
+    onPointerCancel: cancelPress,
+    onContextMenu: (e) => e.preventDefault(), // 휴대폰에서 길게 누를 때 뜨는 메뉴 막기
+  })
+  const renamingSheet = book.sheets.find((s) => s.id === renaming)
   const rename = (name) => {
-    setBook((b) => ({ ...b, sheets: b.sheets.map((x) => (x.id === b.activeId ? { ...x, name: clampText(name.trim()) } : x)) }))
-    setRenameOpen(false)
+    setBook((b) => ({ ...b, sheets: b.sheets.map((x) => (x.id === renaming ? { ...x, name: clampText(name.trim()) } : x)) }))
+    setRenaming(null)
   }
 
   // [이 표 지우기]: 확인 창 뒤 지금 표를 지우고 옆 표로 (표가 하나뿐이면 지울 수 없다)
@@ -176,14 +189,12 @@ export default function PlanPage() {
         <Button label="← 지도로" href="#/" variant="secondary" size="sm" />
       </header>
 
-      {/* 표 탭 (엑셀 시트처럼): 표 1, 표 2 … + 새 일정표, 이 표 지우기 */}
+      {/* 표 탭 (엑셀 시트처럼): 표 1, 표 2 … (길게 누르면 이름 바꾸기) + 새 일정표, 이 표 지우기 */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 16px 0' }}>
         <TabList value={book.activeId} onChange={select} role="tablist" aria-label="일정표 목록" size="sm">
-          {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.shareId ? `${s.name} · 공유` : s.name} />)}
+          {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.shareId ? `${s.name} · 공유` : s.name} {...longPress(s.id)} />)}
         </TabList>
         <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
-        <Button label={active.shareId ? '공유 링크 복사' : '공유 링크'} variant="secondary" size="sm" onClick={shareActive} />
-        <Button label="이름 바꾸기" variant="ghost" size="sm" onClick={() => setRenameOpen(true)} />
         <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
       </div>
 
@@ -209,13 +220,13 @@ export default function PlanPage() {
       )}
 
       {/* 표를 바꾸거나 다른 사람이 고친 내용을 받으면 key가 바뀌어 그 내용으로 새로 그린다 */}
-      <PlanSheet key={`${active.id}-${rev}`} initial={active.plan} name={active.name} onChange={updateActive} onAi={() => setAiOpen(true)} />
+      <PlanSheet key={`${active.id}-${rev}`} initial={active.plan} name={active.name} onChange={updateActive} onAi={() => setAiOpen(true)} onShare={shareActive} isShared={!!active.shareId} />
 
       {/* 표나 표의 나라가 바뀌면 창을 새로 그려 나라를 다시 미리 채운다 */}
       <AiDialog key={`${active.id}-${active.plan.country}`} isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
 
-      {isRenameOpen && (
-        <PackDialog item={{ text: active.name }} title="표 이름 바꾸기" label="표 이름" placeholder="예: 오사카 여행" onSave={rename} onClose={() => setRenameOpen(false)} />
+      {renamingSheet && (
+        <PackDialog item={{ text: renamingSheet.name }} title="표 이름 바꾸기" label="표 이름" placeholder="예: 오사카 여행" onSave={rename} onClose={() => setRenaming(null)} />
       )}
 
       <AlertDialog

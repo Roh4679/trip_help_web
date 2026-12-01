@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
+import { IconButton } from '@astryxdesign/core/IconButton'
+import { Download, Share2 } from 'lucide-react'
 import { DateRangeInput } from '@astryxdesign/core/DateRangeInput'
 import { InternationalizationProvider } from '@astryxdesign/core/i18n'
 import koKR from '@astryxdesign/core/locales/ko-KR.generated.js'
@@ -24,8 +26,8 @@ const GHOST_WIDTH = 140 // 끄는 동안 커서를 따라다니는 블록 너비
 
 // 일정표 한 장 (엑셀의 시트 하나). 표를 바꾸면 부모(PlanPage)가 key를 바꿔 새로 그리고, initial로 그 표의 내용을 받는다
 // 바뀔 때마다 onChange(표 내용)으로 알려서 부모가 저장한다. name은 PNG 파일 이름에 쓴다
-// onAi: [AI로 일정 짜기] (블록 보관함 바로 위)
-export default function PlanSheet({ initial: saved, name, onChange, onAi }) {
+// onAi: [AI로 일정 짜기] (블록 보관함 바로 위), onShare: 표 오른쪽 위 공유 아이콘 (isShared면 링크 복사만)
+export default function PlanSheet({ initial: saved, name, onChange, onAi, onShare, isShared }) {
   const toast = useToast()
   const [startDate, setStartDate] = useState(saved.startDate)
   const [days, setDays] = useState(saved.days)
@@ -150,7 +152,6 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi }) {
           />
         </InternationalizationProvider>
         <CountryPicker value={country} onChange={(c) => setCountry(c?.key ?? null)} width={140} />
-        <Button label="PNG로 저장" variant="secondary" onClick={() => downloadPlanPng({ startDate, days, endHour, memo, blocks, packing }, name)} />
       </div>
 
       <div className="plan-body">
@@ -159,17 +160,24 @@ export default function PlanSheet({ initial: saved, name, onChange, onAi }) {
           <Button label="AI로 일정 짜기" variant="secondary" width="100%" onClick={onAi} />
           <Storage blocks={blocks} onNew={() => openEditor(null)} onEdit={openEditor} onDragStart={startDrag} isDropTarget={drag?.target?.kind === 'storage'} />
         </div>
-        <Timetable
-          startDate={startDate}
-          days={days}
-          endHour={shown.endHour}
-          blocks={shown.blocks}
-          look={look}
-          onDragStart={startDrag}
-          onResizeStart={startResize}
-          onEdit={openEditor}
-          onAddHour={() => setSched((s) => ({ ...s, endHour: Math.min(MAX_END_HOUR, s.endHour + 1) }))}
-        />
+        {/* 표 오른쪽 위: PNG 저장(다운로드), 공유 링크 아이콘 */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
+            <IconButton label="PNG로 저장" tooltip="PNG로 저장" icon={<Download size={16} />} variant="ghost" size="sm" onClick={() => downloadPlanPng({ startDate, days, endHour, memo, blocks, packing }, name)} />
+            <IconButton label={isShared ? '공유 링크 복사' : '공유 링크 만들기'} tooltip={isShared ? '공유 링크 복사' : '공유 링크 만들기'} icon={<Share2 size={16} />} variant="ghost" size="sm" onClick={onShare} />
+          </div>
+          <Timetable
+            startDate={startDate}
+            days={days}
+            endHour={shown.endHour}
+            blocks={shown.blocks}
+            look={look}
+            onDragStart={startDrag}
+            onResizeStart={startResize}
+            onEdit={openEditor}
+            onAddHour={() => setSched((s) => ({ ...s, endHour: Math.min(MAX_END_HOUR, s.endHour + 1) }))}
+          />
+        </div>
         {/* 오른쪽: 메모, 그 아래 준비물 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           <aside className="plan-box">
