@@ -123,7 +123,6 @@ export default function PlanPage() {
           {book.sheets.map((s) => <Tab key={s.id} value={s.id} label={s.name} />)}
         </TabList>
         <Button label="+ 새 일정표" variant="secondary" size="sm" onClick={addSheet} />
-        <Button label="AI로 일정 짜기" variant="secondary" size="sm" onClick={() => setAiOpen(true)} />
         <Button label="이름 바꾸기" variant="ghost" size="sm" onClick={() => setRenameOpen(true)} />
         <Button label="이 표 지우기" variant="ghost" size="sm" isDisabled={book.sheets.length < 2} onClick={() => setDeleteOpen(true)} />
         <p style={{ margin: 0, flexBasis: '100%', fontSize: 12, color: COLOR.textSub }}>
@@ -153,7 +152,7 @@ export default function PlanPage() {
       )}
 
       {/* 표를 바꾸면 key가 바뀌어 그 표의 내용으로 새로 그린다 */}
-      <PlanSheet key={active.id} initial={active.plan} name={active.name} onChange={updateActive} />
+      <PlanSheet key={active.id} initial={active.plan} name={active.name} onChange={updateActive} onAi={() => setAiOpen(true)} />
 
       <AiDialog isOpen={isAiOpen} plan={active.plan} onAsk={askAi} onClose={() => setAiOpen(false)} />
 

@@ -23,7 +23,8 @@ const GHOST_WIDTH = 140 // 끄는 동안 커서를 따라다니는 블록 너비
 
 // 일정표 한 장 (엑셀의 시트 하나). 표를 바꾸면 부모(PlanPage)가 key를 바꿔 새로 그리고, initial로 그 표의 내용을 받는다
 // 바뀔 때마다 onChange(표 내용)으로 알려서 부모가 저장한다. name은 PNG 파일 이름에 쓴다
-export default function PlanSheet({ initial: saved, name, onChange }) {
+// onAi: [AI로 일정 짜기] (블록 보관함 바로 위)
+export default function PlanSheet({ initial: saved, name, onChange, onAi }) {
   const toast = useToast()
   const [startDate, setStartDate] = useState(saved.startDate)
   const [days, setDays] = useState(saved.days)
@@ -142,7 +143,11 @@ export default function PlanSheet({ initial: saved, name, onChange }) {
       </div>
 
       <div className="plan-body">
-        <Storage blocks={blocks} onNew={() => openEditor(null)} onEdit={openEditor} onDragStart={startDrag} isDropTarget={drag?.target?.kind === 'storage'} />
+        {/* 왼쪽: [AI로 일정 짜기], 그 아래 블록 보관함 */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+          <Button label="AI로 일정 짜기" variant="secondary" width="100%" onClick={onAi} />
+          <Storage blocks={blocks} onNew={() => openEditor(null)} onEdit={openEditor} onDragStart={startDrag} isDropTarget={drag?.target?.kind === 'storage'} />
+        </div>
         <Timetable
           startDate={startDate}
           days={days}
